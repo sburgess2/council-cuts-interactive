@@ -133,7 +133,6 @@ from (values
   ('Youth Space', 'Reduced youth offending'),
   ('Youth Council', 'Reduced youth offending'),
   ('Youth Space', 'Improved wellbeing & mental health'),
-  ('Reserves & river maintenance', 'Improved wellbeing & mental health'),
-  ('Community funds', 'Improved wellbeing & mental health')
+  ('Reserves & river maintenance', 'Improved wellbeing & mental health')
 ) as v (cut, impact)
 join impacts i on i.label = v.impact;

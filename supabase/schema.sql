@@ -75,6 +75,16 @@ as $$
   group by r.cut, i.label;
 $$;
 
+create function get_respondent_count()
+returns int
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select count(*)::int from submissions where area <> 'Somewhere else';
+$;
+
 create function submit_answers(p_area text, p_answers jsonb)
 returns void
 language plpgsql
@@ -169,6 +179,8 @@ end;
 $$;
 
 revoke execute on function get_link_counts() from public;
+revoke execute on function get_respondent_count() from public;
 revoke execute on function submit_answers(text, jsonb) from public;
 grant execute on function get_link_counts() to anon, authenticated;
+grant execute on function get_respondent_count() to anon, authenticated;
 grant execute on function submit_answers(text, jsonb) to anon, authenticated;

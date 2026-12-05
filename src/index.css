@@ -14,6 +14,23 @@ main {
   padding: 2rem 1rem;
 }
 
+h1 {
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  line-height: 1.15;
+  color: #3a3028;
+  margin: 0 0 0.75rem;
+}
+
+.subtitle {
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  line-height: 1.5;
+  color: #8c7f72;
+  max-width: 70ch;
+  margin: 0 0 2rem;
+}
+
 .chart {
   width: 100%;
   aspect-ratio: 1;

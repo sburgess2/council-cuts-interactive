@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import type { Cut } from "../lib/layout";
+import type { Cut, Vote } from "../lib/layout";
 import type { Impact } from "../hooks/use-live-data";
 import { lossColours, lossLevels } from "../lib/theme";
 
@@ -13,19 +13,23 @@ type Answer = { impacts: number[]; others: string[] };
 type ResponseFormProps = {
   cuts: Cut[];
   impacts: Impact[];
+  votes: Vote[];
   online: boolean | null;
   onSubmitted: () => void;
 };
 
 const emptyAnswer: Answer = { impacts: [], others: [""] };
 
-export const ResponseForm = ({ cuts, impacts, online, onSubmitted }: ResponseFormProps) => {
+export const ResponseForm = ({ cuts, impacts, votes, online, onSubmitted }: ResponseFormProps) => {
   const [area, setArea] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "already" | "error">(() =>
     localStorage.getItem(storageKey) ? "already" : "idle",
   );
   const [message, setMessage] = useState("");
+
+  const impactsFor = (cut: string) =>
+    impacts.filter((i) => votes.some((v) => v.cut === cut && v.impact === i.label));
 
   const answerFor = (cut: string) => answers[cut] ?? emptyAnswer;
   const update = (cut: string, next: Answer) => setAnswers((prev) => ({ ...prev, [cut]: next }));
@@ -144,7 +148,7 @@ export const ResponseForm = ({ cuts, impacts, online, onSubmitted }: ResponseFor
                     {chosen > 0 && <span className="chosen">{chosen} chosen</span>}
                   </summary>
                   <div className="impacts">
-                    {impacts.map((i) => (
+                    {impactsFor(c.cut).map((i) => (
                       <label key={i.id}>
                         <input
                           type="checkbox"

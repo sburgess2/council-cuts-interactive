@@ -22,6 +22,8 @@ import {
   ringPt,
   statusPt,
   textCol,
+  threadMaxPt,
+  threadMinPt,
   threadPt,
 } from "../lib/theme";
 
@@ -130,6 +132,9 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
   const fontSize = labelPt * pt;
   const hubFont = hubLabelPt * pt;
   const fitFont = (h: Hub) => Math.min(hubFont, (hubFont * h.r * k) / labelRadius(h, hubFont));
+  const maxLink = d3.max(layout.threads, (t) => t.agree) ?? 1;
+  const threadScale = Math.min(1, threadMaxPt / (threadPt * Math.sqrt(maxLink)));
+  const threadWidth = (n: number) => Math.max(threadMinPt, threadPt * Math.sqrt(n) * threadScale);
   const spring: Transition = reduceMotion
     ? { duration: 0 }
     : { type: "spring", stiffness: 100, damping: 18 };
@@ -181,7 +186,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
               initial={false}
               animate={{
                 d: `M${t.x1 * k},${t.y1 * k} Q${t.cx * k},${t.cy * k} ${t.x3 * k},${t.y3 * k}`,
-                strokeWidth: threadPt * pt * Math.sqrt(t.agree),
+                strokeWidth: threadWidth(t.agree) * pt,
               }}
               transition={spring}
               stroke={lossColours[t.loss]}

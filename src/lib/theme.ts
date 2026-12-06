@@ -25,6 +25,7 @@ export const labelGap = 0.9;
 
 export const panelPt = 1020;
 export const labelPt = 14;
+export const hubLabelPt = 12;
 export const statusPt = 12;
 export const dotPt = 5.5;
 export const threadPt = 2;

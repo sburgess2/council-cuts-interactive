@@ -4,6 +4,8 @@ import { bandPad, clusterPull, flipTolerance, hubGap, labelGap, lossLevels, node
 export type Cut = { cut: string; status: string; loss: string };
 export type Vote = { cut: string; impact: string; agree: number };
 
+export type ImpactPeople = { impact: string; n: number };
+
 export type CutNode = Cut & {
   pos: number;
   theta: number;
@@ -19,7 +21,7 @@ export type Band = { loss: string; start: number; end: number; flip: boolean };
 
 export type Hub = {
   impact: string;
-  agree: number;
+  people: number;
   r: number;
   theta: number;
   x: number;
@@ -49,14 +51,15 @@ export const wrapWords = (text: string, width: number) =>
     return lines;
   }, []);
 
-export const computeLayout = (cuts: Cut[], votes: Vote[]) => {
+export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]) => {
+  const peopleByImpact = new Map(people.map((p) => [p.impact, p.n]));
   const hubSizes = d3
-    .rollups(votes, (v) => d3.sum(v, (d) => d.agree), (d) => d.impact)
-    .map(([impact, agree]) => ({ impact, agree }));
-  const maxAgree = d3.max(hubSizes, (d) => d.agree) ?? 1;
+    .rollups(votes, (v) => d3.max(v, (d) => d.agree) ?? 0, (d) => d.impact)
+    .map(([impact, mostOnOneCut]) => ({ impact, people: peopleByImpact.get(impact) ?? mostOnOneCut }));
+  const maxPeople = d3.max(hubSizes, (d) => d.people) ?? 1;
   const sized = hubSizes.map((d) => ({
     ...d,
-    r: Math.max(nodeMin, nodeMax * Math.sqrt(d.agree / maxAgree)),
+    r: Math.max(nodeMin, nodeMax * Math.sqrt(d.people / maxPeople)),
   }));
 
   const hubRingR = d3.sum(sized, (d) => 2 * d.r + hubGap) / (2 * Math.PI);
@@ -137,7 +140,7 @@ export const computeLayout = (cuts: Cut[], votes: Vote[]) => {
 
   const hubs: Hub[] = nodes.map((d) => ({
     impact: d.impact,
-    agree: d.agree,
+    people: d.people,
     r: d.r,
     theta: Math.atan2(-d.y!, d.x!),
     x: d.x!,

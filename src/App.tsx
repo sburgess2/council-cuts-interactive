@@ -12,7 +12,7 @@ const titleText = (count: number | null) => {
 };
 
 function App() {
-  const { votes, impacts, options, count, online, refresh } = useLiveData();
+  const { votes, people, impacts, options, count, online, refresh } = useLiveData();
 
   return (
     <main>
@@ -21,15 +21,14 @@ function App() {
         <p className="subtitle">
           Palmerston North City Council has proposed budget cuts. Palmy locals: tell me which
           proposed cuts would affect you, your family and friends, or your environment, and how,
-          and I'll update the chart to show how many people could be affected. Select the cuts that are relevant to you by clicking the dropdown. Each dot is a proposed cut. Each thread
-          links a cut to an impact. As responses come in, thicker threads and
+          and I'll update the chart to show how many people could be affected. As responses come in, thicker threads and
           bigger circles will show where more people would be affected. Hover over an impact to see the cuts that they are linked to. Hover over a coloured band to see which impacts are linked to that group of cuts.
         </p>
         <p className="screen-note">This chart is best viewed on a larger screen, such as a tablet, laptop or desktop computer.</p>
       </header>
 
       <div className="chart">
-        <ResponsiveImpactNetwork cuts={cuts} votes={votes} />
+        <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} />
       </div>
 
       <ResponseForm cuts={cuts} impacts={impacts} options={options} online={online} onSubmitted={refresh} />

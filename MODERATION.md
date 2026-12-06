@@ -30,7 +30,9 @@ Tick `approved` in **Table Editor → impacts** and save. Within 30 seconds:
 - it appears on the chart with its votes;
 - it becomes a tick box under each cut it was suggested for.
 
-It does not become a choice under other cuts. To offer it there too, see [Choices in the form](#choices-in-the-form).
+Once it is approved, anyone who types the same suggestion under another cut also adds it as a tick box under that cut. It does not appear under other cuts by itself. To offer it under cuts yourself, see [Choices in the form](#choices-in-the-form).
+
+One-time setup for this: run [supabase/approved-to-options.sql](supabase/approved-to-options.sql). It is safe to run again.
 
 ### Reject
 
@@ -82,16 +84,24 @@ An impact must already exist and be approved in Supabase before it can be a choi
 
 ## Testing
 
-The form blocks repeat answers in two ways. To answer again while testing, clear both.
+The form blocks repeat answers in two ways. To see the questions again on your own computer, clear both, then refresh.
 
-1. **Browser**: on the live page press **F12**, open **Console**, and run:
+1. **Browser**: on the live page press **F12**, click the **Console** tab, type the line below and press **Enter**. If Chrome asks you to type `allow pasting` before it accepts pasted text, type that first.
    ```js
    localStorage.removeItem("council-cuts-submitted")
    ```
-2. **Database** (2-hour block on your internet connection):
+2. **Database** (the block on your internet connection, which clears by itself after 2 hours). In Supabase, open **SQL Editor → New query**, paste this and click **Run**:
    ```sql
    update submissions set network_hash = null;
    ```
+3. **Refresh** the page with **Ctrl+F5**. The form should be back.
+
+This only resets the block. Your earlier test answers stay in the chart until you delete them (see [Before going public](#before-going-public)).
+
+Other ways to test without clearing anything:
+
+- Open the page in a private (incognito) window. This gets past the browser block but not the connection block.
+- Use your phone on mobile data. This is a different connection and a different browser, so both blocks are skipped.
 
 ## Before going public
 

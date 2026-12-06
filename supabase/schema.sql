@@ -92,9 +92,9 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select count(*)::int from submissions where area <> 'Somewhere else';
-$;
+$$;
 
 create function submit_answers(p_area text, p_answers jsonb)
 returns void
@@ -180,6 +180,11 @@ begin
       ) then
         insert into responses (submission_id, cut, impact_id) values (sub_id, cut_name, other_id);
       end if;
+
+      if exists (select 1 from impacts where id = other_id and approved) then
+        insert into cut_options (cut, impact_id) values (cut_name, other_id)
+        on conflict do nothing;
+      end if;
     end loop;
 
     if not exists (select 1 from responses where submission_id = sub_id and cut = cut_name) then
@@ -194,7 +199,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if new.approved and not coalesce(old.approved, false) then
     insert into cut_options (cut, impact_id)
@@ -205,7 +210,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger impacts_add_options
   after update of approved on impacts

@@ -12,7 +12,7 @@ const titleText = (count: number | null) => {
 };
 
 function App() {
-  const { votes, impacts, count, online, refresh } = useLiveData();
+  const { votes, impacts, options, count, online, refresh } = useLiveData();
 
   return (
     <main>
@@ -32,7 +32,7 @@ function App() {
         <ResponsiveImpactNetwork cuts={cuts} votes={votes} />
       </div>
 
-      <ResponseForm cuts={cuts} impacts={impacts} votes={votes} online={online} onSubmitted={refresh} />
+      <ResponseForm cuts={cuts} impacts={impacts} options={options} online={online} onSubmitted={refresh} />
 
       <footer>
         <p>Data: Palmerston North City Council agenda, 9 December 2026.</p>

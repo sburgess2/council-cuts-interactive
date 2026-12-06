@@ -41,18 +41,29 @@ create table responses (
 );
 
 create index responses_impact_id on responses (impact_id);
+
+create table cut_options (
+  cut text not null references cuts (name) on update cascade on delete cascade,
+  impact_id bigint not null references impacts (id) on delete cascade,
+  primary key (cut, impact_id)
+);
 create index responses_submission_id on responses (submission_id);
 
 alter table cuts enable row level security;
 alter table impacts enable row level security;
 alter table submissions enable row level security;
 alter table responses enable row level security;
+alter table cut_options enable row level security;
 
-revoke all on cuts, impacts, submissions, responses from anon, authenticated;
-grant select on cuts, impacts to anon, authenticated;
+revoke all on cuts, impacts, submissions, responses, cut_options from anon, authenticated;
+grant select on cuts, impacts, cut_options to anon, authenticated;
 
 create policy "Visitors can read the cuts"
   on cuts for select to anon, authenticated
+  using (true);
+
+create policy "Visitors can read the options for each cut"
+  on cut_options for select to anon, authenticated
   using (true);
 
 create policy "Visitors can read approved impacts"
@@ -177,6 +188,28 @@ begin
   end loop;
 end;
 $$;
+
+create function add_options_on_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if new.approved and not coalesce(old.approved, false) then
+    insert into cut_options (cut, impact_id)
+    select distinct r.cut, new.id
+    from responses r
+    where r.impact_id = new.id
+    on conflict do nothing;
+  end if;
+  return new;
+end;
+$;
+
+create trigger impacts_add_options
+  after update of approved on impacts
+  for each row execute function add_options_on_approval();
 
 revoke execute on function get_link_counts() from public;
 revoke execute on function get_respondent_count() from public;

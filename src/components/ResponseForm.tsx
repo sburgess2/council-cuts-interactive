@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import type { Cut, Vote } from "../lib/layout";
-import type { Impact } from "../hooks/use-live-data";
+import type { Cut } from "../lib/layout";
+import type { CutOption, Impact } from "../hooks/use-live-data";
 import { lossColours, lossLevels } from "../lib/theme";
 
 const areas = ["Palmerston North", "Manawatū District", "Somewhere else"];
@@ -13,14 +13,14 @@ type Answer = { impacts: number[]; others: string[] };
 type ResponseFormProps = {
   cuts: Cut[];
   impacts: Impact[];
-  votes: Vote[];
+  options: CutOption[];
   online: boolean | null;
   onSubmitted: () => void;
 };
 
 const emptyAnswer: Answer = { impacts: [], others: [""] };
 
-export const ResponseForm = ({ cuts, impacts, votes, online, onSubmitted }: ResponseFormProps) => {
+export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: ResponseFormProps) => {
   const [area, setArea] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "already" | "error">(() =>
@@ -29,7 +29,7 @@ export const ResponseForm = ({ cuts, impacts, votes, online, onSubmitted }: Resp
   const [message, setMessage] = useState("");
 
   const impactsFor = (cut: string) =>
-    impacts.filter((i) => votes.some((v) => v.cut === cut && v.impact === i.label));
+    impacts.filter((i) => options.some((o) => o.cut === cut && o.impact_id === i.id));
 
   const answerFor = (cut: string) => answers[cut] ?? emptyAnswer;
   const update = (cut: string, next: Answer) => setAnswers((prev) => ({ ...prev, [cut]: next }));

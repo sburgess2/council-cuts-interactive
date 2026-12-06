@@ -128,8 +128,9 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
       </fieldset>
 
       <p className="hint">
-        Open any cuts that would affect you, your family and friends, or your environment, then
-        tick how each one would affect you. You can answer as many cuts as you like.
+        Click the arrow next to a proposed funding cut to open it. Open any proposed funding cuts
+        that would affect you, your family and friends, or your environment, then tick how each
+        one would affect you. You can answer as many proposed funding cuts as you like.
       </p>
 
       {lossLevels.map((loss) => (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { votes as snapshotVotes } from "../data/load";
-import type { Vote } from "../lib/layout";
+import type { ImpactPeople, Vote } from "../lib/layout";
 
 export type Impact = { id: number; label: string };
 
@@ -14,16 +14,18 @@ type LiveData = {
   impacts: Impact[];
   options: CutOption[];
   count: number | null;
+  people: ImpactPeople[];
 } | null;
 
 const fetchLiveData = async (): Promise<LiveData> => {
   if (!supabase) return null;
 
-  const [links, approved, options, respondents] = await Promise.all([
+  const [links, approved, options, respondents, people] = await Promise.all([
     supabase.rpc("get_link_counts"),
     supabase.from("impacts").select("id, label").order("label"),
     supabase.from("cut_options").select("cut, impact_id"),
     supabase.rpc("get_respondent_count"),
+    supabase.rpc("get_impact_people"),
   ]);
 
   if (links.error || approved.error || options.error) return null;
@@ -33,6 +35,7 @@ const fetchLiveData = async (): Promise<LiveData> => {
     impacts: approved.data as Impact[],
     options: options.data as CutOption[],
     count: respondents.error ? null : (respondents.data as number),
+    people: people.error ? [] : (people.data as ImpactPeople[]),
   };
 };
 
@@ -41,6 +44,7 @@ export const useLiveData = () => {
   const [impacts, setImpacts] = useState<Impact[]>([]);
   const [options, setOptions] = useState<CutOption[]>([]);
   const [count, setCount] = useState<number | null>(null);
+  const [people, setPeople] = useState<ImpactPeople[]>([]);
   const [online, setOnline] = useState<boolean | null>(supabase ? null : false);
 
   const apply = useCallback((data: LiveData) => {
@@ -52,6 +56,7 @@ export const useLiveData = () => {
     setImpacts(data.impacts);
     setOptions(data.options);
     setCount(data.count);
+    setPeople(data.people);
     setOnline(true);
   }, []);
 
@@ -65,5 +70,5 @@ export const useLiveData = () => {
     return () => clearInterval(timer);
   }, [apply]);
 
-  return { votes, impacts, options, count, online, refresh };
+  return { votes, people, impacts, options, count, online, refresh };
 };

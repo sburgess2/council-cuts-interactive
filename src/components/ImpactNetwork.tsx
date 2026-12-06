@@ -8,7 +8,7 @@ import {
   type Transition,
 } from "motion/react";
 import { useDimensions } from "../hooks/use-dimensions";
-import { computeLayout, type Cut, type Hub, type Vote } from "../lib/layout";
+import { computeLayout, type Cut, type Hub, type ImpactPeople, type Vote } from "../lib/layout";
 import {
   bgCol,
   dotPt,
@@ -30,6 +30,7 @@ type ImpactNetworkProps = {
   height: number;
   cuts: Cut[];
   votes: Vote[];
+  people: ImpactPeople[];
 };
 
 type Hovered = { type: "cut" | "impact" | "loss"; name: string } | null;
@@ -80,32 +81,43 @@ const HubShape = ({ hub, r, initialR, strokeWidth, stiffness, damping, instant }
   );
 };
 
-const HubLabel = ({ hub, fontSize }: { hub: Hub; fontSize: number }) => (
-  <text textAnchor="middle" dominantBaseline="middle" fill={textCol} fontSize={fontSize}>
-    {hub.lines.map((line, i) => (
-      <tspan key={i} x={0} y={`${(i - (hub.lines.length - 1) / 2) * 1.05}em`}>
-        {line}
-      </tspan>
-    ))}
-  </text>
-);
+const labelLines = (hub: Hub) => [...hub.lines, hub.people.toLocaleString()];
+
+const HubLabel = ({ hub, fontSize }: { hub: Hub; fontSize: number }) => {
+  const lines = labelLines(hub);
+  return (
+    <text textAnchor="middle" dominantBaseline="middle" fill={textCol} fontSize={fontSize}>
+      {lines.map((line, i) => (
+        <tspan
+          key={i}
+          x={0}
+          y={`${(i - (lines.length - 1) / 2) * 1.05}em`}
+          fontWeight={i === lines.length - 1 ? 700 : 400}
+        >
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+};
 
 const labelRadius = (hub: Hub, fontSize: number) => {
-  const halfWidth = (d3.max(hub.lines, (l) => l.length) ?? 0) * 0.55 * fontSize * 0.5;
-  const halfHeight = hub.lines.length * 1.05 * fontSize * 0.5;
+  const lines = labelLines(hub);
+  const halfWidth = (d3.max(lines, (l) => l.length) ?? 0) * 0.55 * fontSize * 0.5;
+  const halfHeight = lines.length * 1.05 * fontSize * 0.5;
   return Math.hypot(halfWidth, halfHeight) + fontSize * 0.3;
 };
 
-export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps) => {
+export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetworkProps) => {
   const [hovered, setHovered] = useState<Hovered>(null);
   const reduceMotion = useReducedMotion();
   const idPrefix = useId();
 
-  const layout = useMemo(() => computeLayout(cuts, votes), [cuts, votes]);
+  const layout = useMemo(() => computeLayout(cuts, votes, people), [cuts, votes, people]);
 
   const labelThreshold = useMemo(() => {
-    const agrees = layout.hubs.map((h) => h.agree).sort((a, b) => b - a);
-    return agrees[labelTop - 1] ?? 0;
+    const counts = layout.hubs.map((h) => h.people).sort((a, b) => b - a);
+    return counts[labelTop - 1] ?? 0;
   }, [layout]);
 
   if (width === 0 || height === 0) {
@@ -147,7 +159,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps
   const hubShown = (h: Hub) =>
     hovered?.type !== "loss" || h.losses.includes(hovered.name);
 
-  const labelShown = (h: Hub) => h.agree >= labelThreshold;
+  const labelShown = (h: Hub) => h.people >= labelThreshold;
 
   const popped =
     hovered?.type === "impact"

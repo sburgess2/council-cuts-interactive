@@ -71,7 +71,7 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
       setStatus("error");
       setMessage(
         error.message.includes("Already submitted")
-          ? "A response has already been sent from this internet connection today. Thank you for taking part."
+          ? "A response has already been sent from this internet connection in the last 2 hours. Thank you for taking part."
           : "Sorry, something went wrong sending your answers. Please try again.",
       );
       return;

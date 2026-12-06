@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import { bandPad, clusterPull, flipTolerance, hubGap, labelGap, lossLevels, nodeMax, nodeMin } from "./theme";
+import { bandPad, clusterPull, flipTolerance, hubGap, hubPacking, labelGap, lossLevels, nodeMax, nodeMin } from "./theme";
 
 export type Cut = { cut: string; status: string; loss: string };
 export type Vote = { cut: string; impact: string; agree: number };
@@ -62,7 +62,7 @@ export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]
     r: Math.max(nodeMin, nodeMax * Math.sqrt(d.people / maxPeople)),
   }));
 
-  const hubRingR = d3.sum(sized, (d) => 2 * d.r + hubGap) / (2 * Math.PI);
+  const hubRingR = Math.sqrt(d3.sum(sized, (d) => (d.r + hubGap / 2) ** 2) / hubPacking);
   const ringR = hubRingR + (d3.max(sized, (d) => d.r) ?? 0) + 5;
   const bandOuter = ringR + 0.65;
   const bandInner = ringR - 2.6;

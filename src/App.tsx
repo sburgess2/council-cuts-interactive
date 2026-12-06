@@ -1,32 +1,47 @@
 import { ResponsiveImpactNetwork } from "./components/ImpactNetwork";
-import { cuts, votes } from "./data/load";
-import { useRespondentCount } from "./hooks/use-respondent-count";
+import { ResponseForm } from "./components/ResponseForm";
+import { cuts } from "./data/load";
+import { useLiveData } from "./hooks/use-live-data";
 
 const titleText = (count: number | null) => {
   if (!count) {
-    return "How could these proposed cuts impact Manawatū locals, their family and friends, and their environment?";
+    return "How would the council's proposed budget cuts affect you?";
   }
   const people = count === 1 ? "Manawatū local" : "Manawatū locals";
-  return `${count.toLocaleString()} ${people} shared how these proposed cuts could impact them, their family and friends, and their environment`;
+  return `${count.toLocaleString()} ${people} shared how the council's proposed budget cuts would affect them`;
 };
 
 function App() {
-  const count = useRespondentCount();
+  const { votes, impacts, count, online, refresh } = useLiveData();
 
   return (
     <main>
       <header>
         <h1>{titleText(count)}</h1>
         <p className="subtitle">
-          Palmy locals: tell me which cuts would affect you and how, and I'll update the chart
-          to show how many people could be affected. Each dot is a proposed cut. Each thread
-          links a cut to something people could lose. As responses come in, thicker threads and
-          bigger circles will show where more people are affected.
+          Palmerston North City Council has proposed budget cuts. Palmy locals: tell me which
+          proposed cuts would affect you, your family and friends, or your environment, and how,
+          and I'll update the chart to show how many people could be affected. Each dot is a proposed cut. Each thread
+          links a cut to an impact. As responses come in, thicker threads and
+          bigger circles will show where more people would be affected.
         </p>
+        <p className="screen-note">This chart is best viewed on a larger screen, such as a tablet, laptop or desktop computer.</p>
       </header>
+
       <div className="chart">
         <ResponsiveImpactNetwork cuts={cuts} votes={votes} />
       </div>
+
+      <ResponseForm cuts={cuts} impacts={impacts} online={online} onSubmitted={refresh} />
+
+      <footer>
+        <p>Data: Palmerston North City Council agenda, 9 December 2026.</p>
+        <p>Starting links are the author's early thoughts. This isn't a scientific survey.</p>
+        <p>
+          No names or emails are collected. Your internet connection is stored as a scrambled
+          code for 24 hours to stop repeat entries.
+        </p>
+      </footer>
     </main>
   );
 }

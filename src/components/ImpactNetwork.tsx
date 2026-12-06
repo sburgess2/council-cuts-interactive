@@ -14,6 +14,7 @@ import {
   dotPt,
   font,
   labelCol,
+  hubLabelPt,
   labelPt,
   labelTop,
   lossColours,
@@ -115,6 +116,8 @@ export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps
   const k = size / (2 * layout.lim);
   const pt = size / panelPt;
   const fontSize = labelPt * pt;
+  const hubFont = hubLabelPt * pt;
+  const fitFont = (h: Hub) => Math.min(hubFont, (hubFont * h.r * k) / labelRadius(h, hubFont));
   const spring: Transition = reduceMotion
     ? { duration: 0 }
     : { type: "spring", stiffness: 100, damping: 18 };
@@ -256,7 +259,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps
             opacity={labelShown(h) && hubShown(h) ? 1 : 0}
             style={{ pointerEvents: "none", transition: "opacity 150ms" }}
           >
-            <HubLabel hub={h} fontSize={fontSize} />
+            <HubLabel hub={h} fontSize={fitFont(h)} />
           </motion.g>
         ))}
 
@@ -269,7 +272,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps
             <g filter={`url(#${idPrefix}-shadow)`}>
               <HubShape
                 hub={popped}
-                r={Math.max(popped.r * k, labelRadius(popped, fontSize))}
+                r={Math.max(popped.r * k, labelRadius(popped, hubFont))}
                 initialR={popped.r * k}
                 strokeWidth={ringPt * pt}
                 stiffness={400}
@@ -277,7 +280,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes }: ImpactNetworkProps
                 instant={!!reduceMotion}
               />
             </g>
-            <HubLabel hub={popped} fontSize={fontSize} />
+            <HubLabel hub={popped} fontSize={hubFont} />
           </g>
         )}
       </g>

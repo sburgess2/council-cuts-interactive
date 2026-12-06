@@ -35,3 +35,164 @@ h1 {
   width: 100%;
   aspect-ratio: 1;
 }
+
+h2 {
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: #3a3028;
+  margin: 0 0 1rem;
+}
+
+.form {
+  max-width: 720px;
+  margin: 3rem auto 0;
+}
+
+fieldset {
+  border: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+
+legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.area label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 1.25rem 0.5rem 0;
+}
+
+.hint {
+  color: #8c7f72;
+  font-size: 0.95rem;
+}
+
+.band {
+  border-left: 4px solid;
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+}
+
+.band h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.cut {
+  border-bottom: 1px solid #e8dfd2;
+  padding: 0.6rem 0;
+}
+
+.cut summary {
+  cursor: pointer;
+}
+
+.cut-name {
+  font-weight: 700;
+}
+
+.cut-status {
+  color: #8c7f72;
+}
+
+.chosen {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  background: #e8dfd2;
+  border-radius: 1rem;
+  padding: 0.1rem 0.6rem;
+}
+
+.impacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.impacts label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.others {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.others input {
+  width: 100%;
+  max-width: 420px;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #cdbfae;
+  border-radius: 6px;
+  background: #fffdf9;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #55692f;
+  text-decoration: underline;
+}
+
+.submit {
+  margin-top: 1rem;
+  padding: 0.7rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  background: #3a3028;
+  color: #fbf6ee;
+  font-weight: 700;
+}
+
+.submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #b3401d;
+  font-weight: 700;
+}
+
+footer {
+  max-width: 720px;
+  margin: 3rem auto 0;
+  font-size: 0.85rem;
+  color: #8c7f72;
+}
+
+footer p {
+  margin: 0.25rem 0;
+}
+
+.screen-note {
+  display: none;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #8c7f72;
+  margin: -1.25rem 0 2rem;
+}
+
+@media (max-width: 700px) {
+  .screen-note {
+    display: block;
+  }
+}

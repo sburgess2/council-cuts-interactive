@@ -32,11 +32,15 @@ function App() {
         <ResponsiveImpactNetwork cuts={cuts} votes={votes} />
       </div>
 
-      <ResponseForm cuts={cuts} impacts={impacts} online={online} onSubmitted={refresh} />
+      <ResponseForm cuts={cuts} impacts={impacts} votes={votes} online={online} onSubmitted={refresh} />
 
       <footer>
         <p>Data: Palmerston North City Council agenda, 9 December 2026.</p>
         <p>Starting links are the author's early thoughts. This isn't a scientific survey.</p>
+        <p>
+          New impacts suggested in the form are checked before they're added, so they won't
+          appear on the chart straight away.
+        </p>
         <p>
           No names or emails are collected. Your internet connection is stored as a scrambled
           code for 24 hours to stop repeat entries.

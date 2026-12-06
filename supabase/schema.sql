@@ -113,13 +113,13 @@ declare
   hash text;
 begin
   update submissions set network_hash = null
-  where network_hash is not null and created_at < now() - interval '1 day';
+  where network_hash is not null and created_at < now() - interval '2 hours';
 
   ip := split_part(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ',', 1);
   if nullif(btrim(ip), '') is not null then
     hash := encode(sha256(convert_to(btrim(ip) || (select salt from private.config), 'UTF8')), 'hex');
     if exists (select 1 from submissions where network_hash = hash) then
-      raise exception 'Already submitted from this connection today';
+      raise exception 'Already submitted from this connection recently';
     end if;
   end if;
 
@@ -217,3 +217,56 @@ revoke execute on function submit_answers(text, jsonb) from public;
 grant execute on function get_link_counts() to anon, authenticated;
 grant execute on function get_respondent_count() to anon, authenticated;
 grant execute on function submit_answers(text, jsonb) to anon, authenticated;
+
+create function merge_impacts(p_keep text, p_merge text)
+returns text
+language plpgsql
+set search_path = public
+as $$
+declare
+  keep_id bigint;
+  keep_approved boolean;
+  merge_id bigint;
+  moved int;
+begin
+  select id, approved into keep_id, keep_approved from impacts where lower(label) = lower(p_keep);
+  select id into merge_id from impacts where lower(label) = lower(p_merge);
+
+  if keep_id is null then
+    raise exception 'No impact called "%"', p_keep;
+  end if;
+  if merge_id is null then
+    raise exception 'No impact called "%"', p_merge;
+  end if;
+  if keep_id = merge_id then
+    raise exception 'Those are the same impact';
+  end if;
+
+  delete from responses m
+  using responses k
+  where m.impact_id = merge_id
+    and k.impact_id = keep_id
+    and m.cut = k.cut
+    and m.source = k.source
+    and m.submission_id is not distinct from k.submission_id;
+
+  update responses set impact_id = keep_id where impact_id = merge_id;
+  get diagnostics moved = row_count;
+
+  insert into cut_options (cut, impact_id)
+  select cut, keep_id from cut_options where impact_id = merge_id
+  on conflict do nothing;
+
+  if keep_approved then
+    insert into cut_options (cut, impact_id)
+    select distinct cut, keep_id from responses where impact_id = keep_id
+    on conflict do nothing;
+  end if;
+
+  delete from impacts where id = merge_id;
+
+  return format('Moved %s responses from "%s" into "%s"', moved, p_merge, p_keep);
+end;
+$$;
+
+revoke execute on function merge_impacts(text, text) from public, anon, authenticated;

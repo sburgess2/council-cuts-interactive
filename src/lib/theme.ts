@@ -21,7 +21,7 @@ export const brandFont = "'Baloo 2', sans-serif";
 export const nodeMin = 0.8;
 export const nodeMax = 3.5;
 export const hubGap = 1;
-export const hubPacking = 0.6;
+export const hubPacking = 0.7;
 export const labelGap = 0.9;
 
 export const panelPt = 1020;

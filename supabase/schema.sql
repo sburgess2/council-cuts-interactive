@@ -24,7 +24,7 @@ create unique index impacts_label_unique on impacts (lower(label));
 
 create table submissions (
   id bigint generated always as identity primary key,
-  area text not null check (area in ('Palmerston North', 'Manawatū District', 'Somewhere else')),
+  area text not null check (area in ('Palmerston North', 'Manawatū region, outside Palmerston North', 'Somewhere else')),
   network_hash text,
   created_at timestamptz not null default now()
 );

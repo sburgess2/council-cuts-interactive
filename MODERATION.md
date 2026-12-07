@@ -86,7 +86,7 @@ An impact must already exist and be approved in Supabase before it can be a choi
 
 The form blocks repeat answers in two ways. To see the questions again on your own computer, clear both, then refresh.
 
-1. **Browser**: on the live page press **F12**, click the **Console** tab, type the line below and press **Enter**. If Chrome asks you to type `allow pasting` before it accepts pasted text, type that first.
+1. **Browser** (this block also clears by itself after 2 hours): on the live page press **F12**, click the **Console** tab, type the line below and press **Enter**. If Chrome asks you to type `allow pasting` before it accepts pasted text, type that first.
    ```js
    localStorage.removeItem("council-cuts-submitted")
    ```
@@ -112,6 +112,33 @@ delete from submissions;
 ```
 
 Also delete any test suggestions from **Table Editor → impacts**.
+
+`delete from submissions;` removes every visitor's answers, including friends' and family's. To delete only some, find them first by time, then delete by id:
+
+```sql
+select id, created_at, area,
+       (select count(*) from responses r where r.submission_id = s.id) as answers
+from submissions s
+order by created_at;
+```
+
+```sql
+delete from submissions where id in (1, 2);
+```
+
+Times in the table are UTC. In December, New Zealand is 13 hours ahead.
+
+### Remove the starting links
+
+The starting links are your own early thoughts, not visitors' answers. They stay on the chart, and each counts as one person on every impact it links to. To remove them and show only visitors' answers:
+
+```sql
+delete from responses where source = 'author';
+```
+
+This can't be undone. [supabase/seed.sql](supabase/seed.sql) can restore them, and `src/data/votes.csv` still holds them. Impacts left with no links drop off the chart.
+
+If you keep them, say so on the page. The footer line about them was removed, so visitors can't tell your links from locals' answers.
 
 ## Publishing changes to the site
 

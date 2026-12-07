@@ -4,7 +4,7 @@ import type { Cut } from "../lib/layout";
 import type { CutOption, Impact } from "../hooks/use-live-data";
 import { lossColours, lossLevels } from "../lib/theme";
 
-const areas = ["Palmerston North", "Manawatū District", "Somewhere else"];
+const areas = ["Palmerston North", "Manawatū region, outside Palmerston North", "Somewhere else"];
 const storageKey = "council-cuts-submitted";
 const maxOthers = 3;
 const blockMs = 2 * 60 * 60 * 1000;

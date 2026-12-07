@@ -183,6 +183,11 @@ footer p {
   margin: 0.25rem 0;
 }
 
+footer .credit {
+  margin: 1.25rem 0 2rem;
+  font-weight: 700;
+}
+
 .screen-note {
   display: none;
   font-size: 0.9rem;

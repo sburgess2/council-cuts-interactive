@@ -7,6 +7,9 @@ import { lossColours, lossLevels } from "../lib/theme";
 const areas = ["Palmerston North", "Manawatū District", "Somewhere else"];
 const storageKey = "council-cuts-submitted";
 const maxOthers = 3;
+const blockMs = 2 * 60 * 60 * 1000;
+
+const submittedRecently = () => Date.parse(localStorage.getItem(storageKey) ?? "") > Date.now() - blockMs;
 
 type Answer = { impacts: number[]; others: string[] };
 
@@ -24,7 +27,7 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
   const [area, setArea] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "already" | "error">(() =>
-    localStorage.getItem(storageKey) ? "already" : "idle",
+    submittedRecently() ? "already" : "idle",
   );
   const [message, setMessage] = useState("");
 

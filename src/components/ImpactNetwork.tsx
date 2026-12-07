@@ -161,8 +161,11 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
     return t.loss === hovered.name;
   };
 
-  const hubShown = (h: Hub) =>
-    hovered?.type !== "loss" || h.losses.includes(hovered.name);
+  const hubShown = (h: Hub) => {
+    if (hovered?.type === "loss") return h.losses.includes(hovered.name);
+    if (hovered?.type === "impact") return h.impact === hovered.name;
+    return true;
+  };
 
   const labelShown = (h: Hub) => h.people >= labelThreshold;
 

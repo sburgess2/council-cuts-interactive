@@ -75,7 +75,7 @@ export const steps: Step[] = [
   ),
   group(
     "Community hubs",
-    "The libraries, Youth Space and Blueprint are important as somewhere to learn, to belong, and to be safe. The libraries are also valued for free tech help, and Blueprint Makerspace has useful tools that anyone can use. One person wrote that no library should close because they are essential.",
+    "The libraries, Youth Space and Blueprint are important as somewhere to learn, to belong, and to be safe. The libraries are also valued for free tech help, and Blueprint Makerspace has useful tools that anyone can use.",
   ),
   group(
     "Public spaces & wildlife",
@@ -83,7 +83,7 @@ export const steps: Step[] = [
   ),
   group(
     "Events",
-    "These events are important for bringing friendship and connection, free things to do, and fun. They also give people somewhere to belong, honour the fallen, celebrate Māori and other cultures, and bring business to the city. Waitangi Day was described as a commitment to Te Tiriti and a chance to learn, and for Remembrance Day someone wrote 'Lest we forget'. Summer Shakespeare was described as a great family activity, and for some people it may be the only opportunity to see theatre.",
+    "These events are important for bringing friendship and connection, free things to do, and fun. They also give people somewhere to belong, honour the fallen, celebrate Māori and other cultures, and bring business to the city. Summer Shakespeare was described as great family activity, and for some people it may be the only opportunity to see theatre.",
   ),
   links(
     "Some of the same themes came up across different groups of cuts, such as friendship and connection, improved wellbeing and mental health, and somewhere to belong. They show how much these services, projects and facilities mean to the people of Palmerston North and the wider Manawatū. I believe that if these proposed cuts go ahead Palmerston North would lose its heart and community feel.",
@@ -100,7 +100,7 @@ export const steps: Step[] = [
     reveal: false,
   },
   {
-    text: "People can hover over the circles or click on the bands to explore how these 48 people felt about the funding cuts.",
+    text: "This is the full picture, with all the services, projects and facilities from the original proposal together. You can hover over the circles or click on the bands to explore how these 48 people felt about the funding cuts.",
     focus: null,
     reveal: true,
     above: true,

@@ -75,11 +75,11 @@ export const steps: Step[] = [
   ),
   group(
     "Community hubs",
-    "The libraries, Youth Space and Blueprint are important as somewhere to learn, to belong, and to be safe. The libraries are also valued for free tech help. Blueprint Makerspace has useful tools that anyone can use. One person wrote that no library should close because they are essential, and another that Youth Space was a great place for their kids and friends to hold a meeting.",
+    "The libraries, Youth Space and Blueprint are important as somewhere to learn, to belong, and to be safe. The libraries are also valued for free tech help, and Blueprint Makerspace has useful tools that anyone can use. One person wrote that no library should close because they are essential.",
   ),
   group(
     "Public spaces & wildlife",
-    "Public spaces, Wildbase and the aviaries are important for experiencing nature, caring for wildlife, staying active, and having somewhere to play and belong. Wildbase was also described as a showcase of Palmy's eco commitment and a great advert for the city, and the aviaries as a very family-friendly activity. Reserve and river maintenance matters for preserving nature and supporting our unique environment, and sportsfield maintenance was described as 'a must for all ages'.",
+    "Public spaces, Wildbase and the aviaries are important for experiencing nature, caring for wildlife, staying active, and having somewhere to play and belong. Wildbase was also described as a showcase of Palmy's eco commitment and a great advert for the city. Sportsfield maintenance was described as 'a must for all ages'.",
   ),
   group(
     "Events",

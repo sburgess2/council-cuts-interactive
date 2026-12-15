@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { ResponsiveImpactNetwork } from "./components/ImpactNetwork";
 import { ResponseForm } from "./components/ResponseForm";
-import { cuts } from "./data/load";
+import { count, cuts, impacts, options, people, votes } from "./data/load";
 import { steps } from "./data/steps";
-import { useLiveData } from "./hooks/use-live-data";
 import logo from "./assets/GreenhoodLogo2.png";
 import { sharedImpacts } from "./lib/layout";
 import { lossColours } from "./lib/theme";
@@ -37,7 +36,6 @@ const titleText = (count: number | null) => {
 };
 
 function App() {
-  const { votes, people, impacts, options, count, online, refresh } = useLiveData();
   const [index, setIndex] = useState(0);
   const step = steps[index];
   const last = steps.length - 1;
@@ -80,7 +78,7 @@ function App() {
       </header>
 
       {onSurvey ? (
-        <ResponseForm cuts={openCuts} impacts={impacts} options={options} online={online} onSubmitted={refresh} />
+        <ResponseForm cuts={openCuts} impacts={impacts} options={options} />
       ) : (
         <>
       <section className="story">

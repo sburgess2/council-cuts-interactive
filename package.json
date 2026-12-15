@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "snapshot": "node supabase/make-snapshot.mjs",
-    "predeploy": "npm run snapshot && npm run build",
+    "predeploy": "npm run build",
     "deploy": "gh-pages -d dist --nojekyll",
     "seed": "node supabase/make-seed.mjs"
   },

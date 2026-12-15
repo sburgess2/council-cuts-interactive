@@ -7,7 +7,7 @@ export const impactCol = "#E8A65D";
 export const lossColours: Record<string, string> = {
   "Community groups": "#8A7AB4",
   "Community support & care": "#C8738F",
-  "Community hubs": "#D8643A",
+  "Community hubs": "#6A9FBD",
   "Public spaces & wildlife": "#2E9A78",
   Events: "#E0A145",
 };

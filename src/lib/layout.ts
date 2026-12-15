@@ -1,13 +1,14 @@
 import * as d3 from "d3";
-import { bandPad, clusterPull, flipTolerance, hubGap, hubPacking, labelGap, lossLevels, nodeMax, nodeMin } from "./theme";
+import { bandPad, clusterPull, flipTolerance, focusMargin, focusMaxScale, hubGap, hubPacking, labelGap, lossLevels, nodeMax, nodeMin, rightBands, sharedMin } from "./theme";
 
-export type Cut = { cut: string; status: string; loss: string };
+export type Cut = { cut: string; status: string; loss: string; saved: boolean };
 export type Vote = { cut: string; impact: string; agree: number };
 
 export type ImpactPeople = { impact: string; n: number };
 
 export type CutNode = Cut & {
-  pos: number;
+  start: number;
+  step: number;
   theta: number;
   x: number;
   y: number;
@@ -28,7 +29,10 @@ export type Hub = {
   y: number;
   lines: string[];
   losses: string[];
+  cuts: string[];
 };
+
+export type Focus = { type: "loss" | "cut" | "shared" | "saved"; name: string } | null;
 
 export type Thread = Vote & {
   loss: string;
@@ -51,7 +55,29 @@ export const wrapWords = (text: string, width: number) =>
     return lines;
   }, []);
 
-export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]) => {
+export const sharedImpacts = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]) => {
+  const cutLoss = new Map(cuts.map((c) => [c.cut, c.loss]));
+  const peopleByImpact = new Map(people.map((p) => [p.impact, p.n]));
+  return d3
+    .rollups(
+      votes.filter((d) => cutLoss.has(d.cut)),
+      (v) => ({
+        groups: new Set(v.map((d) => cutLoss.get(d.cut))).size,
+        people: peopleByImpact.get(v[0].impact) ?? d3.max(v, (d) => d.agree) ?? 0,
+      }),
+      (d) => d.impact,
+    )
+    .filter(([, d]) => d.groups >= sharedMin)
+    .sort(([, a], [, b]) => b.groups - a.groups || b.people - a.people)
+    .map(([impact]) => impact);
+};
+
+export const computeLayout = (
+  cuts: Cut[],
+  votes: Vote[],
+  people: ImpactPeople[],
+  focus: Focus = null,
+) => {
   const peopleByImpact = new Map(people.map((p) => [p.impact, p.n]));
   const hubSizes = d3
     .rollups(votes, (v) => d3.max(v, (d) => d.agree) ?? 0, (d) => d.impact)
@@ -72,20 +98,24 @@ export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]
   const sorted = [...cuts].sort(
     (a, b) => lossLevels.indexOf(a.loss) - lossLevels.indexOf(b.loss),
   );
-  let pos = -1;
-  const withPos = sorted.map((d, i) => {
-    pos += i > 0 && d.loss !== sorted[i - 1].loss ? 1.5 : 1;
-    return { ...d, pos };
+  const isRight = (d: Cut) => lossLevels.indexOf(d.loss) < rightBands;
+  const sides = [sorted.filter(isRight), sorted.filter((d) => !isRight(d))];
+  const placed = sides.flatMap((side, s) => {
+    let pos = -1;
+    const withPos = side.map((d, i) => {
+      pos += i > 0 && d.loss !== side[i - 1].loss ? 1.5 : 1;
+      return { ...d, pos };
+    });
+    const step = 180 / ((d3.max(withPos, (d) => d.pos) ?? 0) + 1.5);
+    return withPos.map(({ pos, ...d }) => ({ ...d, start: s * 180 + pos * step, step }));
   });
-  const maxPos = d3.max(withPos, (d) => d.pos) ?? 0;
-  const stepDeg = 360 / (maxPos + 1.5);
 
-  const outer: CutNode[] = withPos.map((d) => {
-    const fromTop = (d.pos + bandPad) * stepDeg;
+  const outer: CutNode[] = placed.map((d) => {
+    const fromTop = d.start + bandPad * d.step;
     const angle = 90 - fromTop;
     const theta = (angle * Math.PI) / 180;
     const a = ((((angle + 180) % 360) + 360) % 360) - 180;
-    const flipped = fromTop > 180 - flipTolerance && fromTop < 360 - flipTolerance;
+    const flipped = fromTop > 180;
     return {
       ...d,
       theta,
@@ -101,8 +131,8 @@ export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]
   const bands: Band[] = d3
     .groups(outer, (d) => d.loss)
     .map(([loss, group]) => {
-      const start = ((d3.min(group, (d) => d.pos) ?? 0) * stepDeg * Math.PI) / 180;
-      const end = (((d3.max(group, (d) => d.pos) ?? 0) + 2 * bandPad) * stepDeg * Math.PI) / 180;
+      const start = ((d3.min(group, (d) => d.start) ?? 0) * Math.PI) / 180;
+      const end = ((d3.max(group, (d) => d.start + 2 * bandPad * d.step) ?? 0) * Math.PI) / 180;
       const mid = (((start + end) / 2) * 180) / Math.PI;
       return { loss, start, end, flip: mid > 90 + flipTolerance && mid < 270 - flipTolerance };
     });
@@ -116,6 +146,12 @@ export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]
   const hubLosses = d3.rollup(
     links,
     (v) => lossLevels.filter((l) => v.some((d) => cutLoss.get(d.cut) === l)),
+    (d) => d.impact,
+  );
+
+  const hubCuts = d3.rollup(
+    links,
+    (v) => v.map((d) => d.cut),
     (d) => d.impact,
   );
 
@@ -147,7 +183,25 @@ export const computeLayout = (cuts: Cut[], votes: Vote[], people: ImpactPeople[]
     y: d.y!,
     lines: wrapWords(d.impact, 10),
     losses: hubLosses.get(d.impact) ?? [],
+    cuts: hubCuts.get(d.impact) ?? [],
   }));
+
+  const focused =
+    focus && focus.type !== "shared"
+      ? hubs.filter((h) => (focus.type === "loss" ? h.losses.includes(focus.name) : h.cuts.includes(focus.name)))
+      : [];
+  if (focused.length > 0) {
+    const mx = d3.mean(focused, (h) => h.x)!;
+    const my = d3.mean(focused, (h) => h.y)!;
+    const extent = d3.max(focused, (h) => Math.hypot(h.x - mx, h.y - my) + h.r)!;
+    const scale = Math.max(1, Math.min(focusMaxScale, (bandInner - focusMargin) / extent));
+    focused.forEach((h) => {
+      h.x = (h.x - mx) * scale;
+      h.y = (h.y - my) * scale;
+      h.r *= scale;
+      h.theta = Math.atan2(-h.y, h.x);
+    });
+  }
 
   const hubByImpact = new Map(hubs.map((d) => [d.impact, d]));
 

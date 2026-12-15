@@ -17,7 +17,9 @@ create table impacts (
   id bigint generated always as identity primary key,
   label text not null check (char_length(label) between 1 and 60),
   approved boolean not null default false,
-  created_at timestamptz not null default now()
+  offered boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint offered_needs_approval check (not offered or approved)
 );
 
 create unique index impacts_label_unique on impacts (lower(label));
@@ -181,7 +183,7 @@ begin
         insert into responses (submission_id, cut, impact_id) values (sub_id, cut_name, other_id);
       end if;
 
-      if exists (select 1 from impacts where id = other_id and approved) then
+      if exists (select 1 from impacts where id = other_id and offered) then
         insert into cut_options (cut, impact_id) values (cut_name, other_id)
         on conflict do nothing;
       end if;
@@ -194,27 +196,29 @@ begin
 end;
 $$;
 
-create function add_options_on_approval()
+create function add_options_on_offer()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
 begin
-  if new.approved and not coalesce(old.approved, false) then
+  if new.offered and not coalesce(old.offered, false) then
     insert into cut_options (cut, impact_id)
     select distinct r.cut, new.id
     from responses r
     where r.impact_id = new.id
     on conflict do nothing;
+  elsif not new.offered and coalesce(old.offered, false) then
+    delete from cut_options where impact_id = new.id;
   end if;
   return new;
 end;
 $$;
 
 create trigger impacts_add_options
-  after update of approved on impacts
-  for each row execute function add_options_on_approval();
+  after update of offered on impacts
+  for each row execute function add_options_on_offer();
 
 revoke execute on function get_link_counts() from public;
 revoke execute on function get_respondent_count() from public;
@@ -230,11 +234,11 @@ set search_path = public
 as $$
 declare
   keep_id bigint;
-  keep_approved boolean;
+  keep_offered boolean;
   merge_id bigint;
   moved int;
 begin
-  select id, approved into keep_id, keep_approved from impacts where lower(label) = lower(p_keep);
+  select id, offered into keep_id, keep_offered from impacts where lower(label) = lower(p_keep);
   select id into merge_id from impacts where lower(label) = lower(p_merge);
 
   if keep_id is null then
@@ -258,11 +262,11 @@ begin
   update responses set impact_id = keep_id where impact_id = merge_id;
   get diagnostics moved = row_count;
 
-  insert into cut_options (cut, impact_id)
-  select cut, keep_id from cut_options where impact_id = merge_id
-  on conflict do nothing;
+  if keep_offered then
+    insert into cut_options (cut, impact_id)
+    select cut, keep_id from cut_options where impact_id = merge_id
+    on conflict do nothing;
 
-  if keep_approved then
     insert into cut_options (cut, impact_id)
     select distinct cut, keep_id from responses where impact_id = keep_id
     on conflict do nothing;

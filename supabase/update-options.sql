@@ -116,3 +116,10 @@ from (values
 ) as v (cut, impact)
 join impacts i on i.label = v.impact
 on conflict do nothing;
+
+insert into cut_options (cut, impact_id)
+select distinct r.cut, i.id
+from responses r
+join impacts i on i.id = r.impact_id
+where i.offered
+on conflict do nothing;

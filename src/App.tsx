@@ -1,7 +1,28 @@
+import { useEffect, useState } from "react";
 import { ResponsiveImpactNetwork } from "./components/ImpactNetwork";
 import { ResponseForm } from "./components/ResponseForm";
 import { cuts } from "./data/load";
+import { steps } from "./data/steps";
 import { useLiveData } from "./hooks/use-live-data";
+import logo from "./assets/GreenhoodLogo2.png";
+import { sharedImpacts } from "./lib/layout";
+
+const themeMs = 2500;
+const surveyHash = "#survey";
+const openCuts = cuts.filter((c) => !c.saved);
+
+const withLinks = (text: string) => {
+  const parts = text.split(/\[(.+?)\]\((.+?)\)/);
+  return parts.map((part, i) => {
+    if (i % 3 === 2) return null;
+    if (i % 3 === 0) return part;
+    return (
+      <a key={i} href={parts[i + 1]} target="_blank" rel="noreferrer">
+        {part}
+      </a>
+    );
+  });
+};
 
 const titleText = (count: number | null) => {
   if (!count) {
@@ -13,38 +34,90 @@ const titleText = (count: number | null) => {
 
 function App() {
   const { votes, people, impacts, options, count, online, refresh } = useLiveData();
+  const [index, setIndex] = useState(0);
+  const step = steps[index];
+  const last = steps.length - 1;
+  const [part, setPart] = useState(0);
+  const [onSurvey, setOnSurvey] = useState(window.location.hash === surveyHash);
+  const themes = step.focus?.type === "shared" ? sharedImpacts(cuts, votes, people) : [];
+
+  const themeCount = themes.length;
+
+  useEffect(() => {
+    if (themeCount === 0) return;
+    const timer = setInterval(() => setPart((p) => (p + 1) % (themeCount + 1)), themeMs);
+    return () => clearInterval(timer);
+  }, [themeCount]);
+
+  useEffect(() => {
+    const onHash = () => {
+      setOnSurvey(window.location.hash === surveyHash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const goTo = (i: number) => {
+    setIndex(i);
+    setPart(0);
+  };
 
   return (
     <main>
       <header>
         <h1>{titleText(count)}</h1>
-        <p className="subtitle">
-          Palmerston North City Council has proposed budget cuts. Palmy locals: tell me which
-          proposed cuts would affect you, your family and friends, or your environment, and how.
-          I'll then update the chart to show how many people could be affected. As people respond, a thicker line means more
-          people link that cut to that impact, and a bigger circle means more people would feel
-          that impact. Hover over an impact to see the cuts that they are linked to. Hover over a coloured band to see which impacts are linked to that group of cuts.
-        </p>
+        {onSurvey && (
+          <p className="survey-link">
+            <a className="link" href="#">Back to the chart</a>
+          </p>
+        )}
         <p className="screen-note">This chart is best viewed on a larger screen, such as a tablet, laptop or desktop computer.</p>
       </header>
 
-      <div className="chart">
-        <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} />
-      </div>
-
-      <ResponseForm cuts={cuts} impacts={impacts} options={options} online={online} onSubmitted={refresh} />
+      {onSurvey ? (
+        <ResponseForm cuts={openCuts} impacts={impacts} options={options} online={online} onSubmitted={refresh} />
+      ) : (
+        <>
+      <section className="story">
+        <div className="stage">
+          <p className={step.above ? "step-note" : "step-text"} aria-live="polite">
+            {step.text && withLinks(step.text)}
+          </p>
+          <div className="chart">
+            <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} step={step} highlight={themes[part - 1]} />
+          </div>
+        </div>
+        <nav className="step-nav" aria-label="Chart steps">
+          <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>
+            Back
+          </button>
+          <span>
+            {index + 1} of {steps.length}
+          </span>
+          <button type="button" onClick={() => goTo(index + 1)} disabled={index === last}>
+            Next
+          </button>
+          {index < last && (
+            <button type="button" className="link" onClick={() => goTo(last)}>
+              Skip to full chart
+            </button>
+          )}
+          <a className="link" href={surveyHash}>
+            View survey
+          </a>
+        </nav>
+      </section>
 
       <footer>
-        <p>
-          Data: Palmerston North City Council agenda, 9 December 2026. This isn't a scientific
-          survey. New impacts suggested in the form are checked before they're added, so they
-          won't appear on the chart straight away. No names or emails are collected. To stop
-          repeat entries, a scrambled code of your internet connection is stored and used to
-          block a second answer from the same connection for 2 hours, so if you share a
-          connection with someone who has already answered, you may need to wait.
-        </p>
-        <p className="credit">Created by Sara Burgess, Greenhood Data.</p>
+        {index === last && (
+          <p className="credit">
+            Created by Sara Burgess, <img src={logo} alt="Greenhood Data" />
+          </p>
+        )}
       </footer>
+        </>
+      )}
     </main>
   );
 }

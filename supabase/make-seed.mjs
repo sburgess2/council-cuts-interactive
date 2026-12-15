@@ -44,5 +44,15 @@ const seed = [
 ].join("\n");
 
 fs.writeFileSync("supabase/seed.sql", seed);
-fs.writeFileSync("supabase/update-options.sql", "delete from cut_options;\n\n" + optionsSql);
+const keepOffered = [
+  "insert into cut_options (cut, impact_id)",
+  "select distinct r.cut, i.id",
+  "from responses r",
+  "join impacts i on i.id = r.impact_id",
+  "where i.offered",
+  "on conflict do nothing;",
+  "",
+].join("\n");
+
+fs.writeFileSync("supabase/update-options.sql", "delete from cut_options;\n\n" + optionsSql + "\n" + keepOffered);
 console.log(`${cuts.length} cuts, ${impacts.length} impacts, ${votes.length} links, ${options.length} options`);

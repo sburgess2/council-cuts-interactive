@@ -4,7 +4,7 @@ How to manage suggested impacts, the choices in the form, and test data. Run SQL
 
 ## Suggested impacts
 
-When someone types in a "Something else?" box, their suggestion is saved in the `impacts` table with `approved` unticked. It is hidden from the chart and the form until you approve it.
+When someone types in a "Something else?" box, their suggestion is saved in the `impacts` table with `approved` and `offered` both unticked. It is hidden from the chart and the form until you approve it.
 
 If someone types a suggestion that already exists (capitals ignored), it is added to the existing impact instead of creating a new one.
 
@@ -25,14 +25,24 @@ Or open **Table Editor → impacts** and filter where `approved` is `false`.
 
 ### Approve
 
-Tick `approved` in **Table Editor → impacts** and save. Within 30 seconds:
+The `impacts` table has two tick boxes. They do different jobs:
 
-- it appears on the chart with its votes;
-- it becomes a tick box under each cut it was suggested for.
+| Tick box | What it does |
+|---|---|
+| `approved` | Puts the impact on the chart, with its votes. |
+| `offered` | Also adds it as a tick box in the form, under each cut it was suggested for. |
 
-Once it is approved, anyone who types the same suggestion under another cut also adds it as a tick box under that cut. It does not appear under other cuts by itself. To offer it under cuts yourself, see [Choices in the form](#choices-in-the-form).
+Open **Table Editor → impacts**, double-click the cell and choose TRUE, then save. Changes show on the live site within 30 seconds.
 
-One-time setup for this: run [supabase/approved-to-options.sql](supabase/approved-to-options.sql). It is safe to run again.
+- To show an impact on the chart only, tick `approved`.
+- To show it on the chart and offer it in the form, tick both. Tick `approved` first. Ticking `offered` alone gives an error.
+- Unticking `offered` removes its tick boxes from the form. Its votes stay on the chart.
+
+Once an impact is offered, anyone who types the same suggestion under another cut also adds it as a tick box under that cut. It doesn't appear under other cuts by itself. To offer it under cuts yourself, see [Choices in the form](#choices-in-the-form).
+
+Offering impacts makes them more likely to be chosen than ones people type in, so it can be worth holding back on offering many.
+
+One-time setup for this: run [supabase/add-offered.sql](supabase/add-offered.sql). It replaces the older approval setup, so you don't need `add-approval-trigger.sql` or `approved-to-options.sql` any more. Run it once only. Running it again gives an "already exists" error.
 
 ### Reject
 
@@ -52,17 +62,17 @@ It replies with how many responses it moved. The merge:
 
 - moves every response for the second impact to the first, so their votes combine;
 - keeps only one if the same person chose both for the same cut;
-- moves the second impact's tick boxes to the first, and, if the first is approved, adds a tick box for each cut the second was suggested under;
+- if the first is offered, moves the second impact's tick boxes to the first and adds a tick box for each cut the second was suggested under;
 - deletes the second impact.
 
 Before merging:
 
-- keep the approved one, or approve it straight afterwards; merging doesn't change `approved`;
+- keep the one that is approved and offered, or tick those boxes straight afterwards; merging doesn't change `approved` or `offered`;
 - to rename the kept impact, edit its `label` in **Table Editor → impacts**;
 - merging can't be undone, so check both first:
 
 ```sql
-select i.label, i.approved, count(r.id) as responses
+select i.label, i.approved, i.offered, count(r.id) as responses
 from impacts i left join responses r on r.impact_id = i.id
 where i.label in ('Quiet place to study', 'Study space')
 group by i.id;
@@ -80,7 +90,7 @@ Each cut offers only the impacts listed for it in [src/data/options.csv](src/dat
 
 The form updates within 30 seconds. No redeploy is needed.
 
-An impact must already exist and be approved in Supabase before it can be a choice. Rows naming an unknown impact are skipped.
+An impact must already exist and be approved in Supabase before it can be a choice. Run [supabase/add-offered.sql](supabase/add-offered.sql) before using `update-options.sql`. Rows naming an unknown impact are skipped.
 
 ## Testing
 

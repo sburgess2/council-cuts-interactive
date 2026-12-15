@@ -8,8 +8,8 @@ export const lossColours: Record<string, string> = {
   "Community groups": "#8A7AB4",
   "Community support & care": "#C8738F",
   "Community hubs": "#D8643A",
-  Events: "#E0A145",
   "Public spaces & wildlife": "#2E9A78",
+  Events: "#E0A145",
 };
 
 export const lossLevels = Object.keys(lossColours);

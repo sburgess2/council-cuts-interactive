@@ -1,7 +1,7 @@
 :root {
   font-family: "Nunito", sans-serif;
   color: #4a3f35;
-  background: #fbf6ee;
+  background: #f5f5f5;
 }
 
 body {
@@ -36,6 +36,75 @@ h1 {
   aspect-ratio: 1;
 }
 
+.stage {
+  position: relative;
+  container-type: inline-size;
+}
+
+.step-text,
+.step-note {
+  line-height: 1.5;
+  text-align: center;
+}
+
+.step-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 40%;
+  margin: 0;
+  font-size: clamp(0.9rem, 1.9cqw, 1.15rem);
+  pointer-events: none;
+}
+
+.step-note {
+  margin: 0 0 1rem;
+  min-height: 6em;
+  text-align: left;
+}
+
+.step-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  background: #f5f5f5;
+}
+
+.step-nav button:not(.link) {
+  padding: 0.5rem 1.25rem;
+  border: none;
+  border-radius: 6px;
+  background: #3a3028;
+  color: #fbf6ee;
+  font-weight: 700;
+}
+
+.step-nav span,
+.step-nav .link {
+  color: #6b6259;
+  font: inherit;
+}
+
+.step-nav button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .step-text {
+    position: static;
+    translate: none;
+    width: auto;
+    margin-bottom: 1rem;
+  }
+}
+
 h2 {
   font-family: "Baloo 2", sans-serif;
   font-weight: 700;
@@ -47,6 +116,13 @@ h2 {
 .form {
   max-width: 720px;
   margin: 3rem auto 0;
+}
+
+.closed-note {
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #8c7f72;
+  background: #f3ece4;
 }
 
 fieldset {
@@ -173,10 +249,9 @@ button {
 }
 
 footer {
-  max-width: 720px;
-  margin: 3rem auto 0;
+  margin: 1rem 0 0;
   font-size: 0.85rem;
-  color: #8c7f72;
+  color: #6b6259;
 }
 
 footer p {
@@ -184,8 +259,23 @@ footer p {
 }
 
 footer .credit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 1.25rem 0 2rem;
   font-weight: 700;
+}
+
+footer .credit img {
+  height: 3.5rem;
+}
+
+.survey-link {
+  margin: 0 0 1rem;
+}
+
+.survey-link a {
+  color: #6b6259;
 }
 
 .screen-note {

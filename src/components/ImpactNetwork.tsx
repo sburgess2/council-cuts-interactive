@@ -7,11 +7,13 @@ import {
   useSpring,
   type Transition,
 } from "motion/react";
+import type { Step } from "../data/steps";
 import { useDimensions } from "../hooks/use-dimensions";
-import { computeLayout, type Cut, type Hub, type ImpactPeople, type Vote } from "../lib/layout";
+import { computeLayout, type Cut, type Focus, type Hub, type ImpactPeople, type Vote } from "../lib/layout";
 import {
   bgCol,
   dotPt,
+  focusMinFontRatio,
   font,
   labelCol,
   hubLabelPt,
@@ -20,11 +22,12 @@ import {
   lossColours,
   panelPt,
   ringPt,
+  sharedMin,
   statusPt,
   textCol,
+  threadFullAt,
   threadMaxPt,
   threadMinPt,
-  threadPt,
 } from "../lib/theme";
 
 type ImpactNetworkProps = {
@@ -33,9 +36,11 @@ type ImpactNetworkProps = {
   cuts: Cut[];
   votes: Vote[];
   people: ImpactPeople[];
+  step: Step;
+  highlight?: string;
 };
 
-type Hovered = { type: "cut" | "impact" | "loss"; name: string } | null;
+type Hovered = { type: "impact" | "loss"; name: string } | null;
 
 type HubShapeProps = {
   hub: Hub;
@@ -110,12 +115,27 @@ const labelRadius = (hub: Hub, fontSize: number) => {
   return Math.hypot(halfWidth, halfHeight) + fontSize * 0.3;
 };
 
-export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetworkProps) => {
+export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highlight }: ImpactNetworkProps) => {
   const [hovered, setHovered] = useState<Hovered>(null);
+  const [selected, setSelected] = useState<Focus>(null);
   const reduceMotion = useReducedMotion();
   const idPrefix = useId();
+  const explore = !!step.explore;
+  const reveal = step.reveal;
+  const focus = explore ? selected : step.focus;
 
-  const layout = useMemo(() => computeLayout(cuts, votes, people), [cuts, votes, people]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const layout = useMemo(
+    () => computeLayout(cuts, votes, people, focus),
+    [cuts, votes, people, focus],
+  );
 
   const labelThreshold = useMemo(() => {
     const counts = layout.hubs.map((h) => h.people).sort((a, b) => b - a);
@@ -133,8 +153,8 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
   const hubFont = hubLabelPt * pt;
   const fitFont = (h: Hub) => Math.min(hubFont, (hubFont * h.r * k) / labelRadius(h, hubFont));
   const maxLink = d3.max(layout.threads, (t) => t.agree) ?? 1;
-  const threadScale = Math.min(1, threadMaxPt / (threadPt * Math.sqrt(maxLink)));
-  const threadWidth = (n: number) => Math.max(threadMinPt, threadPt * Math.sqrt(n) * threadScale);
+  const threadWidth = (n: number) =>
+    Math.max(threadMinPt, (threadMaxPt * n) / Math.max(maxLink, threadFullAt));
   const spring: Transition = reduceMotion
     ? { duration: 0 }
     : { type: "spring", stiffness: 100, damping: 18 };
@@ -146,41 +166,92 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
 
   const arcPoint = (g: number, r: number) => [r * Math.sin(g), -r * Math.cos(g)];
 
-  const bandTextPath = (start: number, end: number, flip: boolean) => {
+  const bandTextPath = (start0: number, end0: number, flip: boolean, text: string) => {
     const r = layout.bandTextR * k;
+    const pad = Math.max(0, (text.length * 0.55 * fontSize) / r - (end0 - start0)) / 2;
+    const start = start0 - pad;
+    const end = end0 + pad;
     const [sx, sy] = arcPoint(flip ? end : start, r);
     const [ex, ey] = arcPoint(flip ? start : end, r);
     const large = end - start > Math.PI ? 1 : 0;
     return `M${sx},${sy} A${r},${r} 0 ${large} ${flip ? 0 : 1} ${ex},${ey}`;
   };
 
-  const isActive = (t: { cut: string; impact: string; loss: string }) => {
-    if (hovered === null) return true;
-    if (hovered.type === "cut") return t.cut === hovered.name;
-    if (hovered.type === "impact") return t.impact === hovered.name;
-    return t.loss === hovered.name;
+  const selectedLoss = focus?.type === "loss" ? focus.name : null;
+  const selectedCut = focus?.type === "cut" ? focus.name : null;
+  const sharedOnly = focus?.type === "shared";
+  const selectedCutLoss = selectedCut ? layout.outer.find((c) => c.cut === selectedCut)?.loss : null;
+  const hoverLoss = explore && !selected && hovered?.type === "loss" ? hovered.name : null;
+  const activeLoss = selectedLoss ?? hoverLoss;
+
+  const savedCuts = new Set(layout.outer.filter((c) => c.saved).map((c) => c.cut));
+  const spotlight = focus?.type === "saved";
+  const sharedImpacts = new Set(
+    layout.hubs.filter((h) => h.losses.length >= sharedMin).map((h) => h.impact),
+  );
+
+  const inFocus = (h: Hub) => {
+    if (sharedOnly) return sharedImpacts.has(h.impact);
+    if (selectedCut) return h.cuts.includes(selectedCut);
+    return !activeLoss || h.losses.includes(activeLoss);
   };
 
-  const hubShown = (h: Hub) => {
-    if (hovered?.type === "loss") return h.losses.includes(hovered.name);
-    if (hovered?.type === "impact") return h.impact === hovered.name;
-    return true;
+  const pointedImpact =
+    reveal && hovered?.type === "impact" && layout.hubs.some((h) => h.impact === hovered.name && inFocus(h))
+      ? hovered.name
+      : null;
+  const hoverImpact = sharedOnly ? (highlight ?? null) : pointedImpact;
+
+  const cutFaded = (c: { cut: string; loss: string }) => {
+    if (!focus) return false;
+    if (sharedOnly) return false;
+    if (spotlight) return !savedCuts.has(c.cut);
+    return selectedCut ? c.cut !== selectedCut : c.loss !== selectedLoss;
   };
 
-  const labelShown = (h: Hub) => h.people >= labelThreshold;
+  const cutHidden = (c: { loss: string }) => !!step.showGroups && !step.showGroups.includes(c.loss);
 
-  const popped =
-    hovered?.type === "impact"
-      ? layout.hubs.find((h) => h.impact === hovered.name && !labelShown(h))
-      : undefined;
+  const toggle = (f: NonNullable<Focus>) => {
+    if (!explore) return;
+    setSelected((prev) => (prev?.type === f.type && prev.name === f.name ? null : f));
+  };
+  const fadedHub = focus ? 0.05 : 0.1;
+  const fadedThread = focus ? 0.04 : 0.08;
+
+  const isActive = (t: { cut: string; impact: string; loss: string }) =>
+    (!sharedOnly || sharedImpacts.has(t.impact)) &&
+    (!activeLoss || t.loss === activeLoss) &&
+    (!selectedCut || t.cut === selectedCut) &&
+    (!hoverImpact || t.impact === hoverImpact);
+
+  const hubShown = (h: Hub) => inFocus(h) && (!hoverImpact || h.impact === hoverImpact);
+
+  const labelShown = (h: Hub) =>
+    sharedOnly ? inFocus(h) : focus ? inFocus(h) && fitFont(h) >= hubFont * focusMinFontRatio : h.people >= labelThreshold;
+
+  const popped = hoverImpact && !sharedOnly
+    ? layout.hubs.find((h) => h.impact === hoverImpact && !labelShown(h))
+    : undefined;
 
   return (
-    <svg width={width} height={height} style={{ overflow: "visible", fontFamily: font }}>
+    <svg
+      width={width}
+      height={height}
+      style={{ overflow: "visible", fontFamily: font }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setSelected(null);
+      }}
+    >
       <defs>
         <filter id={`${idPrefix}-shadow`} x="-50%" y="-50%" width="200%" height="200%">
           <feDropShadow dx={0} dy={fontSize * 0.15} stdDeviation={fontSize * 0.3} floodColor={textCol} floodOpacity={0.25} />
         </filter>
       </defs>
+      {explore && selected && (
+        <text x={0} y={fontSize} fontSize={fontSize} fill={labelCol} style={{ pointerEvents: "none" }}>
+          Showing: {selected.name}. Click it again, or press Esc, to show all.
+        </text>
+      )}
       <g transform={`translate(${width / 2}, ${height / 2})`}>
         <g fill="none" strokeLinecap="round">
           {layout.threads.map((t) => (
@@ -193,7 +264,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
               }}
               transition={spring}
               stroke={lossColours[t.loss]}
-              strokeOpacity={isActive(t) ? (hovered ? 0.9 : 0.6) : 0.08}
+              strokeOpacity={!reveal ? 0 : isActive(t) ? (hoverImpact || hoverLoss || focus ? 0.85 : 0.6) : fadedThread}
               style={{ transition: "stroke-opacity 150ms" }}
             />
           ))}
@@ -202,9 +273,21 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
         {layout.bands.map((b) => (
           <g
             key={b.loss}
-            style={{ cursor: "pointer" }}
+            role={explore ? "button" : undefined}
+            tabIndex={explore ? 0 : undefined}
+            aria-pressed={explore ? selectedLoss === b.loss : undefined}
+            aria-label={explore ? `${b.loss}: show only the impacts linked to this group of cuts` : undefined}
+            opacity={focus && !sharedOnly && (selectedLoss ?? selectedCutLoss) !== b.loss ? 0.3 : 1}
+            style={{ cursor: explore ? "pointer" : "default", transition: "opacity 150ms", outline: "none" }}
             onMouseEnter={() => setHovered({ type: "loss", name: b.loss })}
             onMouseLeave={() => setHovered(null)}
+            onClick={() => toggle({ type: "loss", name: b.loss })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle({ type: "loss", name: b.loss });
+              }
+            }}
           >
             <path
               d={bandArc({ startAngle: b.start, endAngle: b.end }) ?? ""}
@@ -213,7 +296,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
             />
             <path
               id={`${idPrefix}-${b.loss}`}
-              d={bandTextPath(b.start, b.end, b.flip)}
+              d={bandTextPath(b.start, b.end, b.flip, b.loss)}
               fill="none"
             />
             <text fill={textCol} fontSize={fontSize} dominantBaseline="middle">
@@ -227,8 +310,12 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
         {layout.hubs.map((h) => (
           <g
             key={h.impact}
-            opacity={hubShown(h) ? 1 : 0.1}
-            style={{ transition: "opacity 150ms", cursor: "pointer" }}
+            opacity={!reveal ? 0 : hubShown(h) ? 1 : fadedHub}
+            style={{
+              transition: "opacity 150ms",
+              cursor: sharedOnly ? "default" : "pointer",
+              pointerEvents: !reveal || (focus && !inFocus(h)) ? "none" : "auto",
+            }}
             onMouseEnter={() => setHovered({ type: "impact", name: h.impact })}
             onMouseLeave={() => setHovered(null)}
           >
@@ -249,11 +336,42 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
         {layout.outer.map((c) => (
           <g
             key={c.cut}
-            style={{ cursor: "pointer" }}
-            onMouseEnter={() => setHovered({ type: "cut", name: c.cut })}
-            onMouseLeave={() => setHovered(null)}
+            role={explore ? "button" : undefined}
+            aria-pressed={explore ? selectedCut === c.cut : undefined}
+            aria-label={explore ? `${c.cut}: show only the impacts linked to this cut` : undefined}
+            opacity={cutHidden(c) ? 0 : cutFaded(c) ? 0.25 : 1}
+            style={{
+              cursor: explore ? "pointer" : "default",
+              transition: "opacity 500ms",
+              outline: "none",
+              pointerEvents: cutHidden(c) || cutFaded(c) ? "none" : "auto",
+            }}
+            tabIndex={explore && !cutFaded(c) ? 0 : undefined}
+            onClick={() => toggle({ type: "cut", name: c.cut })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle({ type: "cut", name: c.cut });
+              }
+            }}
           >
-            <circle cx={c.x * k} cy={c.y * k} r={dotPt * pt} fill={lossColours[c.loss]} />
+            <g transform={`translate(${c.x * k}, ${c.y * k})`}>
+              <circle
+                r={(spotlight && c.saved ? dotPt * 1.7 : dotPt) * pt}
+                fill={lossColours[c.loss]}
+              />
+              {spotlight && c.saved && (
+                <path
+                  d="M-4.5,0 L-1.5,3.2 L4.8,-3.4"
+                  transform={`scale(${pt})`}
+                  fill="none"
+                  stroke={bgCol}
+                  strokeWidth={2.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+            </g>
             <text
               transform={`translate(${c.lx * k}, ${c.ly * k}) rotate(${-c.textAngle})`}
               textAnchor={c.anchor}
@@ -264,7 +382,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
                 {c.cut}
               </tspan>
               <tspan x={0} dy="1.2em" fontSize={statusPt * pt}>
-                ({c.status})
+                ({c.saved && !step.original ? "saved" : c.status})
               </tspan>
             </text>
           </g>
@@ -276,7 +394,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people }: ImpactNetw
             initial={false}
             animate={{ x: h.x * k, y: h.y * k }}
             transition={spring}
-            opacity={labelShown(h) && hubShown(h) ? 1 : 0}
+            opacity={reveal && labelShown(h) && hubShown(h) ? 1 : 0}
             style={{ pointerEvents: "none", transition: "opacity 150ms" }}
           >
             <HubLabel hub={h} fontSize={fitFont(h)} />

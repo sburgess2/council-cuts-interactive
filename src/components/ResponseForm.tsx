@@ -9,6 +9,8 @@ const storageKey = "council-cuts-submitted";
 const maxOthers = 3;
 const blockMs = 2 * 60 * 60 * 1000;
 
+const shuffleKey = (id: number, seed: number) => Math.imul(id ^ seed, 2654435761) >>> 0;
+
 const submittedRecently = () => Date.parse(localStorage.getItem(storageKey) ?? "") > Date.now() - blockMs;
 
 type Answer = { impacts: number[]; others: string[] };
@@ -30,9 +32,12 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
     submittedRecently() ? "already" : "idle",
   );
   const [message, setMessage] = useState("");
+  const [shuffleSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
   const impactsFor = (cut: string) =>
-    impacts.filter((i) => options.some((o) => o.cut === cut && o.impact_id === i.id));
+    impacts
+      .filter((i) => options.some((o) => o.cut === cut && o.impact_id === i.id))
+      .sort((a, b) => shuffleKey(a.id, shuffleSeed) - shuffleKey(b.id, shuffleSeed));
 
   const answerFor = (cut: string) => answers[cut] ?? emptyAnswer;
   const update = (cut: string, next: Answer) => setAnswers((prev) => ({ ...prev, [cut]: next }));
@@ -111,6 +116,9 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
 
   return (
     <form className="form" onSubmit={submit}>
+      <p className="closed-note">
+        Submissions are now closed. Thank you to everyone who gave feedback.
+      </p>
       <h2>Tell me how the proposed cuts would affect you</h2>
 
       <fieldset className="area">
@@ -136,7 +144,7 @@ export const ResponseForm = ({ cuts, impacts, options, online, onSubmitted }: Re
         one would affect you. You can answer as many proposed funding cuts as you like.
       </p>
 
-      {lossLevels.map((loss) => (
+      {lossLevels.filter((loss) => cuts.some((c) => c.loss === loss)).map((loss) => (
         <div key={loss} className="band" style={{ borderColor: lossColours[loss] }}>
           <h3 style={{ color: lossColours[loss] }}>{loss}</h3>
           {cuts

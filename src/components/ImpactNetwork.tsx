@@ -117,16 +117,20 @@ const labelRadius = (hub: Hub, fontSize: number) => {
 
 export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highlight }: ImpactNetworkProps) => {
   const [hovered, setHovered] = useState<Hovered>(null);
-  const [selected, setSelected] = useState<Focus>(null);
+  const [pick, setPick] = useState<{ step: Step; focus: Focus }>({ step, focus: null });
+  const selected = pick.step === step ? pick.focus : null;
+  const setSelected = (focus: Focus) => setPick({ step, focus });
   const reduceMotion = useReducedMotion();
   const idPrefix = useId();
   const explore = !!step.explore;
   const reveal = step.reveal;
-  const focus = explore ? selected : step.focus;
+  const groupStep = step.focus?.type === "loss";
+  const pickable = explore || groupStep;
+  const focus = explore ? selected : groupStep && selected?.type === "cut" ? selected : step.focus;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") setPick((p) => ({ ...p, focus: null }));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -186,6 +190,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
 
   const savedCuts = new Set(layout.outer.filter((c) => c.saved).map((c) => c.cut));
   const spotlight = focus?.type === "saved";
+  const ticked = spotlight || !!step.explore;
   const sharedImpacts = new Set(
     layout.hubs.filter((h) => h.losses.length >= sharedMin).map((h) => h.impact),
   );
@@ -212,11 +217,11 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
   const cutHidden = (c: { loss: string }) => !!step.showGroups && !step.showGroups.includes(c.loss);
 
   const toggle = (f: NonNullable<Focus>) => {
-    if (!explore) return;
-    setSelected((prev) => (prev?.type === f.type && prev.name === f.name ? null : f));
+    if (!pickable || (!explore && f.type !== "cut")) return;
+    setSelected(selected?.type === f.type && selected.name === f.name ? null : f);
   };
-  const fadedHub = focus ? 0.05 : 0.1;
-  const fadedThread = focus ? 0.04 : 0.08;
+  const fadedHub = groupStep ? 0 : focus ? 0.05 : 0.1;
+  const fadedThread = groupStep ? 0 : focus ? 0.04 : 0.08;
 
   const isActive = (t: { cut: string; impact: string; loss: string }) =>
     (!sharedOnly || sharedImpacts.has(t.impact)) &&
@@ -264,7 +269,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
               }}
               transition={spring}
               stroke={lossColours[t.loss]}
-              strokeOpacity={!reveal ? 0 : isActive(t) ? (hoverImpact || hoverLoss || focus ? 0.85 : 0.6) : fadedThread}
+              strokeOpacity={!reveal || step.hideLinks ? 0 : isActive(t) ? (hoverImpact || hoverLoss || focus ? 0.85 : 0.6) : fadedThread}
               style={{ transition: "stroke-opacity 150ms" }}
             />
           ))}
@@ -313,8 +318,8 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
             opacity={!reveal ? 0 : hubShown(h) ? 1 : fadedHub}
             style={{
               transition: "opacity 150ms",
-              cursor: sharedOnly ? "default" : "pointer",
-              pointerEvents: !reveal || (focus && !inFocus(h)) ? "none" : "auto",
+              cursor: sharedOnly || (step.hideLinks && labelShown(h)) ? "default" : "pointer",
+              pointerEvents: !reveal || (focus && !inFocus(h)) || (step.hideLinks && labelShown(h)) ? "none" : "auto",
             }}
             onMouseEnter={() => setHovered({ type: "impact", name: h.impact })}
             onMouseLeave={() => setHovered(null)}
@@ -336,17 +341,17 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
         {layout.outer.map((c) => (
           <g
             key={c.cut}
-            role={explore ? "button" : undefined}
-            aria-pressed={explore ? selectedCut === c.cut : undefined}
-            aria-label={explore ? `${c.cut}: show only the impacts linked to this cut` : undefined}
+            role={pickable ? "button" : undefined}
+            aria-pressed={pickable ? selectedCut === c.cut : undefined}
+            aria-label={pickable ? `${c.cut}: show only the impacts linked to this cut` : undefined}
             opacity={cutHidden(c) ? 0 : cutFaded(c) ? 0.25 : 1}
             style={{
-              cursor: explore ? "pointer" : "default",
+              cursor: pickable ? "pointer" : "default",
               transition: "opacity 500ms",
               outline: "none",
-              pointerEvents: cutHidden(c) || cutFaded(c) ? "none" : "auto",
+              pointerEvents: cutHidden(c) || (cutFaded(c) && !(groupStep && c.loss === step.focus?.name)) ? "none" : "auto",
             }}
-            tabIndex={explore && !cutFaded(c) ? 0 : undefined}
+            tabIndex={pickable && !cutHidden(c) && (!cutFaded(c) || (groupStep && c.loss === step.focus?.name)) ? 0 : undefined}
             onClick={() => toggle({ type: "cut", name: c.cut })}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -357,10 +362,10 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
           >
             <g transform={`translate(${c.x * k}, ${c.y * k})`}>
               <circle
-                r={(spotlight && c.saved ? dotPt * 1.7 : dotPt) * pt}
+                r={(ticked && c.saved ? dotPt * 1.7 : dotPt) * pt}
                 fill={lossColours[c.loss]}
               />
-              {spotlight && c.saved && (
+              {ticked && c.saved && (
                 <path
                   d="M-4.5,0 L-1.5,3.2 L4.8,-3.4"
                   transform={`scale(${pt})`}

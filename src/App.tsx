@@ -6,16 +6,20 @@ import { steps } from "./data/steps";
 import { useLiveData } from "./hooks/use-live-data";
 import logo from "./assets/GreenhoodLogo2.png";
 import { sharedImpacts } from "./lib/layout";
+import { lossColours } from "./lib/theme";
 
 const themeMs = 2500;
 const surveyHash = "#survey";
 const openCuts = cuts.filter((c) => !c.saved);
 
+const withBold = (text: string) =>
+  text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
+
 const withLinks = (text: string) => {
   const parts = text.split(/\[(.+?)\]\((.+?)\)/);
   return parts.map((part, i) => {
     if (i % 3 === 2) return null;
-    if (i % 3 === 0) return part;
+    if (i % 3 === 0) return withBold(part);
     return (
       <a key={i} href={parts[i + 1]} target="_blank" rel="noreferrer">
         {part}
@@ -66,7 +70,7 @@ function App() {
   return (
     <main>
       <header>
-        <h1>{titleText(count)}</h1>
+        {(onSurvey || index === 0 || index === last) && <h1>{titleText(count)}</h1>}
         {onSurvey && (
           <p className="survey-link">
             <a className="link" href="#">Back to the chart</a>
@@ -82,37 +86,58 @@ function App() {
       <section className="story">
         <div className="stage">
           <p className={step.above ? "step-note" : "step-text"} aria-live="polite">
+            {step.heading && (
+              <span className="step-heading" style={{ color: lossColours[step.heading] }}>
+                {step.heading}
+              </span>
+            )}
             {step.text && withLinks(step.text)}
           </p>
           <div className="chart">
             <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} step={step} highlight={themes[part - 1]} />
           </div>
         </div>
-        <nav className="step-nav" aria-label="Chart steps">
-          <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>
-            Back
-          </button>
-          <span>
-            {index + 1} of {steps.length}
-          </span>
-          <button type="button" onClick={() => goTo(index + 1)} disabled={index === last}>
-            Next
-          </button>
-          {index < last && (
-            <button type="button" className="link" onClick={() => goTo(last)}>
-              Skip to full chart
+        <div className="step-bottom">
+          {step.note && <p className="step-footnote">{step.note}</p>}
+          <nav className="step-nav" aria-label="Chart steps">
+            <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>
+              Back
             </button>
-          )}
-          <a className="link" href={surveyHash}>
-            View survey
-          </a>
-        </nav>
+            <span>
+              {index + 1} of {steps.length}
+            </span>
+            {index < last ? (
+              <button type="button" onClick={() => goTo(index + 1)}>
+                Next
+              </button>
+            ) : (
+              <button type="button" onClick={() => goTo(0)}>
+                Go to beginning
+              </button>
+            )}
+            {index < last && (
+              <button type="button" className="link" onClick={() => goTo(last)}>
+                Skip to full chart
+              </button>
+            )}
+            {step.showForm && (
+              <a className="link" href={surveyHash}>
+                View the form I used
+              </a>
+            )}
+          </nav>
+        </div>
       </section>
 
       <footer>
         {index === last && (
+          <p>
+            This chart does not include everything in the proposal. I have not included things like parking revenue and rubbish bag pricing, and there may be others I have missed. I have only included the proposed cuts I think are important to the community. This was a small group of people who chose to respond, so it is not a representative survey.
+          </p>
+        )}
+        {index === last && (
           <p className="credit">
-            Created by Sara Burgess, <img src={logo} alt="Greenhood Data" />
+            Created by Sara Burgess <img src={logo} alt="Greenhood Data" />
           </p>
         )}
       </footer>

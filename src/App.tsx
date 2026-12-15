@@ -132,7 +132,7 @@ function App() {
       <footer>
         {index === last && (
           <p>
-            This chart does not include everything in the proposal. I have not included things like parking revenue and rubbish bag pricing, and there may be others I have missed. I have only included the proposed cuts I think are important to the community. This was a small group of people who chose to respond, so it is not a representative survey.
+            This chart does not include everything in the proposal; it has focused on proposed cuts that I think are important to the community (for example, it does not include parking revenue or rubbish bag pricing). This was a small group of people who chose to respond, so it is not a representative survey.
           </p>
         )}
         {index === last && (

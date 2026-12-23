@@ -1,28 +1,28 @@
-cut,status,loss,saved
-Awapuni Library,closure,Community hubs,yes
-Roslyn Library,closure,Community hubs,yes
-Te Pātikitiki Library,closure,Community hubs,yes
-Youth Space,closure,Community hubs,yes
-Blueprint Makerspace,closure,Community hubs,yes
-Placemaking,discontinued,Public spaces & wildlife,
-Esplanade aviaries,closure & demolition,Public spaces & wildlife,yes
-Reserves & river maintenance,reduced,Public spaces & wildlife,
-Wildbase Recovery,closure,Public spaces & wildlife,yes
-Waitangi Day,removed,Events,
-New Year's Eve,removed,Events,
-Esplanade Day,removed,Events,
-Festival of Colours,removed,Events,
-Lunar New Year,removed,Events,
-Remembrance Day,removed,Events,
-Youth Council,discontinued,Community groups,
-Seniors' Ref. Group,discontinued,Community groups,
-Disability Ref. Group,discontinued,Community groups,
-Pasifika Ref. Group,discontinued,Community groups,
-Heritage Ref. Group,discontinued,Community groups,
-Community funds,removed or reduced,Community support & care,
-Summer Shakespeare,removed,Events,
-Sportsfield maintenance,reduced,Public spaces & wildlife,
-Age Friendly programme,removed,Community support & care,
-Welcoming Communities,removed,Community support & care,
-Companion Card,discontinued,Community support & care,
-Social housing rent cap,30% of income,Community support & care,
+cut,status,loss,saved,kept,reduced
+Awapuni Library,closure,Community hubs,yes,,
+Roslyn Library,closure,Community hubs,yes,,
+Te Pātikitiki Library,closure,Community hubs,yes,,
+Youth Space,closure,Community hubs,yes,,
+Blueprint Makerspace,closure,Community hubs,yes,,yes
+Placemaking,discontinued,Public spaces & wildlife,,yes,yes
+Esplanade aviaries,closure & demolition,Public spaces & wildlife,yes,,
+Reserves & river maintenance,reduced,Public spaces & wildlife,,yes,
+Wildbase Recovery,closure,Public spaces & wildlife,yes,,
+Waitangi Day,removed,Events,,yes,yes
+New Year's Eve,removed,Events,,yes,yes
+Esplanade Day,removed,Events,,yes,yes
+Festival of Colours,removed,Events,,yes,yes
+Lunar New Year,removed,Events,,,
+Remembrance Day,removed,Events,,yes,yes
+Youth Council,discontinued,Community groups,,yes,
+Seniors' Ref. Group,discontinued,Community groups,,yes,
+Disability Ref. Group,discontinued,Community groups,,yes,
+Pasifika Ref. Group,discontinued,Community groups,,yes,
+Heritage Ref. Group,discontinued,Community groups,,yes,
+Community funds,removed or reduced,Community support & care,,,yes
+Summer Shakespeare,removed,Events,,yes,yes
+Sportsfield maintenance,reduced,Public spaces & wildlife,,,yes
+Age Friendly programme,removed,Community support & care,,yes,
+Welcoming Communities,removed,Community support & care,,yes,
+Companion Card,discontinued,Community support & care,,yes,
+Social housing rent cap,30% of income,Community support & care,,,up

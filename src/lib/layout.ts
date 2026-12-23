@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { bandPad, clusterPull, flipTolerance, focusMargin, focusMaxScale, hubGap, hubPacking, labelGap, lossLevels, nodeMax, nodeMin, rightBands, sharedMin } from "./theme";
 
-export type Cut = { cut: string; status: string; loss: string; saved: boolean };
+export type Cut = { cut: string; status: string; loss: string; saved: boolean; kept: boolean; reduced: string };
 export type Vote = { cut: string; impact: string; agree: number };
 
 export type ImpactPeople = { impact: string; n: number };
@@ -32,7 +32,7 @@ export type Hub = {
   cuts: string[];
 };
 
-export type Focus = { type: "loss" | "cut" | "shared" | "saved"; name: string } | null;
+export type Focus = { type: "loss" | "cut" | "shared" | "saved" | "kept" | "reduced"; name: string } | null;
 
 export type Thread = Vote & {
   loss: string;

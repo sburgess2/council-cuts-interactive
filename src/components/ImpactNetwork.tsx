@@ -188,8 +188,13 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
   const hoverLoss = explore && !selected && hovered?.type === "loss" ? hovered.name : null;
   const activeLoss = selectedLoss ?? hoverLoss;
 
-  const savedCuts = new Set(layout.outer.filter((c) => c.saved).map((c) => c.cut));
-  const spotlight = focus?.type === "saved";
+  const spotlight = focus?.type === "saved" || focus?.type === "kept" || focus?.type === "reduced";
+  const marked = focus?.type === "reduced";
+  const isSaved = (c: { saved: boolean; kept: boolean; reduced: string }) =>
+    focus?.type === "reduced" ? !!c.reduced : focus?.type === "kept" ? c.kept : c.saved || (!!step.explore && c.kept);
+  const outcome = (c: { saved: boolean; kept: boolean; reduced: string; status: string }) =>
+    c.reduced === "yes" ? "reduced budget" : c.reduced ? c.status : c.saved || c.kept ? "saved" : c.status;
+  const savedCuts = new Set(layout.outer.filter(isSaved).map((c) => c.cut));
   const ticked = spotlight || !!step.explore;
   const sharedImpacts = new Set(
     layout.hubs.filter((h) => h.losses.length >= sharedMin).map((h) => h.impact),
@@ -362,10 +367,10 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
           >
             <g transform={`translate(${c.x * k}, ${c.y * k})`}>
               <circle
-                r={(ticked && c.saved ? dotPt * 1.7 : dotPt) * pt}
+                r={(ticked && isSaved(c) ? dotPt * 1.7 : dotPt) * pt}
                 fill={lossColours[c.loss]}
               />
-              {ticked && c.saved && (
+              {ticked && !marked && isSaved(c) && (
                 <path
                   d="M-4.5,0 L-1.5,3.2 L4.8,-3.4"
                   transform={`scale(${pt})`}
@@ -387,7 +392,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
                 {c.cut}
               </tspan>
               <tspan x={0} dy="1.2em" fontSize={statusPt * pt}>
-                ({c.saved && !step.original ? "saved" : c.status})
+                ({marked || step.outcomes ? outcome(c) : ticked && (c.saved || (c.kept && (focus?.type === "kept" || !!step.explore))) ? "saved" : c.status})
               </tspan>
             </text>
           </g>
@@ -437,6 +442,8 @@ export const ResponsiveImpactNetwork = (
   const chartRef = useRef<HTMLDivElement>(null);
   const chartSize = useDimensions(chartRef);
 
+  console.log(chartSize);
+  
   return (
     <div ref={chartRef} style={{ width: "100%", height: "100%" }}>
       <ImpactNetwork width={chartSize.width} height={chartSize.height} {...props} />

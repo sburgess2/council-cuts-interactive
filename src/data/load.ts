@@ -15,6 +15,8 @@ export const cuts: Cut[] = d3.csvParse(cutsCsv, (d) => ({
   status: d.status!,
   loss: d.loss!,
   saved: d.saved === "yes",
+  kept: d.kept === "yes",
+  reduced: d.reduced ?? "",
 }));
 
 const snapshotFiles = import.meta.glob("./snapshot.csv", {

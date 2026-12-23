@@ -97,32 +97,37 @@ function App() {
         </div>
         <div className="step-bottom">
           {step.note && <p className="step-footnote">{step.note}</p>}
+          {step.source && <p className="step-source">{step.source}</p>}
           <nav className="step-nav" aria-label="Chart steps">
-            <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>
-              Back
-            </button>
-            <span>
-              {index + 1} of {steps.length}
-            </span>
-            {index < last ? (
-              <button type="button" onClick={() => goTo(index + 1)}>
-                Next
+            <div className="step-controls">
+              <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>
+                Back
               </button>
-            ) : (
-              <button type="button" onClick={() => goTo(0)}>
-                Go to beginning
-              </button>
-            )}
-            {index < last && (
-              <button type="button" className="link" onClick={() => goTo(last)}>
-                Skip to full chart
-              </button>
-            )}
-            {step.showForm && (
-              <a className="link" href={surveyHash}>
-                View the form I used
-              </a>
-            )}
+              <span>
+                {index + 1} of {steps.length}
+              </span>
+              {index < last ? (
+                <button type="button" onClick={() => goTo(index + 1)}>
+                  Next
+                </button>
+              ) : (
+                <button type="button" onClick={() => goTo(0)}>
+                  Go to beginning
+                </button>
+              )}
+            </div>
+            <div className="step-links">
+              {index < last && (
+                <button type="button" className="link" onClick={() => goTo(last)}>
+                  Skip to full chart
+                </button>
+              )}
+              {step.showForm && (
+                <a className="link" href={surveyHash}>
+                  View the form I used
+                </a>
+              )}
+            </div>
           </nav>
         </div>
       </section>

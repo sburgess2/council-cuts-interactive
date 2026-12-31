@@ -42,3 +42,9 @@ desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Local files that should not be in the repo
+Dear Councillor.docx
+Screenshot *.png
+PLAN.md
+output/

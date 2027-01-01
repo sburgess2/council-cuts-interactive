@@ -8,6 +8,7 @@ import { sharedImpacts } from "./lib/layout";
 import { lossColours } from "./lib/theme";
 
 const themeMs = 2500;
+const eachThemeMs = 1500;
 const surveyHash = "#survey";
 const openCuts = cuts.filter((c) => !c.saved);
 
@@ -41,15 +42,50 @@ function App() {
   const last = steps.length - 1;
   const [part, setPart] = useState(0);
   const [onSurvey, setOnSurvey] = useState(window.location.hash === surveyHash);
-  const themes = step.focus?.type === "shared" ? sharedImpacts(cuts, votes, people) : [];
+  const themes = step.focus?.type === "shared" && !step.closingOnly ? sharedImpacts(cuts, votes, people) : [];
 
   const themeCount = themes.length;
+  const textOnly = themeCount > 0 && part === 0;
+  const text = step.text;
+  const staged = step.focus?.type === "loss";
+  const toured = !!step.tour;
+  const tourLength = step.tour?.length ?? 0;
+  const intro = (staged || toured) && part === 0;
+  const finalPart = staged || toured ? 1 : themeCount + 1;
+  const sequenced = staged || toured || themeCount > 0;
+  const lastPart = toured ? tourLength + 1 : staged && (step.corners || step.hint) ? 2 : finalPart;
+  const chartStep = toured
+    ? { ...step, reveal: true, dimmed: intro, tourPart: part }
+    : themeCount > 0
+      ? { ...step, reveal: part !== 0 }
+      : step.closingOnly
+        ? { ...step, dimmed: true }
+        : staged
+        ? { ...step, reveal: true, dimmed: intro, hideLines: part >= 2, hideClick: part >= 2 }
+        : step;
+  const extra = step.extraMs ?? 0;
+  const nextReady = !sequenced || part >= (themeCount > 0 ? themeCount + 1 : 1);
+  const delay = toured
+    ? part === 0
+      ? Math.max(3000, (step.text?.length ?? 0) * 30) + 1000 + extra
+      : part === tourLength
+        ? 5000
+        : 3500
+    : staged
+    ? part === 0
+      ? Math.max(3000, (step.text?.length ?? 0) * 30) + extra
+      : part === 1
+        ? Math.max(6000, (step.corners?.[0].length ?? step.hint?.length ?? 0) * 70)
+        : 5000
+    : part >= 1 && part <= themeCount
+      ? eachThemeMs
+      : themeMs;
 
   useEffect(() => {
-    if (themeCount === 0) return;
-    const timer = setInterval(() => setPart((p) => (p + 1) % (themeCount + 1)), themeMs);
-    return () => clearInterval(timer);
-  }, [themeCount]);
+    if (!sequenced || part >= lastPart) return;
+    const timer = setTimeout(() => setPart((p) => p + 1), delay);
+    return () => clearTimeout(timer);
+  }, [index, part, sequenced, lastPart, delay]);
 
   useEffect(() => {
     const onHash = () => {
@@ -65,10 +101,21 @@ function App() {
     setPart(0);
   };
 
+  const content = (
+    <>
+      {step.heading && (themeCount === 0 || part === 0) && (
+        <span className="step-heading" style={{ color: lossColours[step.heading] }}>
+          {step.heading}
+        </span>
+      )}
+      {(themeCount === 0 || textOnly) && !step.corners && !step.tour && !step.hint && !step.introOnly && text && withLinks(text)}
+    </>
+  );
+
   return (
     <main>
       <header>
-        {(onSurvey || index === 0 || index === last) && <h1>{titleText(count)}</h1>}
+        {(onSurvey || index === last) && <h1 className={!onSurvey ? "title-small" : undefined}>{titleText(count)}</h1>}
         {onSurvey && (
           <p className="survey-link">
             <a className="link" href="#">Back to the chart</a>
@@ -83,16 +130,26 @@ function App() {
         <>
       <section className="story">
         <div className="stage">
-          <p className={step.above ? "step-note" : "step-text"} aria-live="polite">
-            {step.heading && (
-              <span className="step-heading" style={{ color: lossColours[step.heading] }}>
-                {step.heading}
-              </span>
-            )}
-            {step.text && withLinks(step.text)}
+          <p className="step-note" aria-live={step.above && !intro ? "polite" : undefined}>
+            {step.above && !intro && content}
           </p>
           <div className="chart">
-            <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} step={step} highlight={themes[part - 1]} />
+            {intro && (
+              <p className="step-text" aria-live="polite">
+                {step.heading && (
+                  <span className="step-heading" style={{ color: lossColours[step.heading] }}>
+                    {step.heading}
+                  </span>
+                )}
+                {text && withLinks(text)}
+              </p>
+            )}
+            {!step.above && !intro && (
+              <p className="step-text" aria-live="polite">
+                {content}
+              </p>
+            )}
+            <ResponsiveImpactNetwork cuts={cuts} votes={votes} people={people} step={chartStep} highlight={themes[part - 1]} />
           </div>
         </div>
         <div className="step-bottom">
@@ -107,7 +164,7 @@ function App() {
                 {index + 1} of {steps.length}
               </span>
               {index < last ? (
-                <button type="button" onClick={() => goTo(index + 1)}>
+                <button type="button" onClick={() => goTo(index + 1)} disabled={!nextReady}>
                   Next
                 </button>
               ) : (

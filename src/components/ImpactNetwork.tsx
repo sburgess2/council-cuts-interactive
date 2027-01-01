@@ -210,7 +210,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
     reveal && hovered?.type === "impact" && layout.hubs.some((h) => h.impact === hovered.name && inFocus(h))
       ? hovered.name
       : null;
-  const hoverImpact = sharedOnly ? (highlight ?? null) : pointedImpact;
+  const hoverImpact = sharedOnly ? (highlight ?? pointedImpact) : pointedImpact;
 
   const cutFaded = (c: { cut: string; loss: string }) => {
     if (!focus) return false;
@@ -225,8 +225,8 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
     if (!pickable || (!explore && f.type !== "cut")) return;
     setSelected(selected?.type === f.type && selected.name === f.name ? null : f);
   };
-  const fadedHub = groupStep ? 0 : focus ? 0.05 : 0.1;
-  const fadedThread = groupStep ? 0 : focus ? 0.04 : 0.08;
+  const fadedHub = groupStep || sharedOnly ? 0 : focus ? 0.05 : 0.1;
+  const fadedThread = groupStep || sharedOnly ? 0 : focus ? 0.04 : 0.08;
 
   const isActive = (t: { cut: string; impact: string; loss: string }) =>
     (!sharedOnly || sharedImpacts.has(t.impact)) &&
@@ -272,10 +272,10 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
                 d: `M${t.x1 * k},${t.y1 * k} Q${t.cx * k},${t.cy * k} ${t.x3 * k},${t.y3 * k}`,
                 strokeWidth: threadWidth(t.agree) * pt,
               }}
-              transition={spring}
+              transition={step.dimmed ? { duration: 0 } : spring}
               stroke={lossColours[t.loss]}
-              strokeOpacity={!reveal || step.hideLinks ? 0 : isActive(t) ? (hoverImpact || hoverLoss || focus ? 0.85 : 0.6) : fadedThread}
-              style={{ transition: "stroke-opacity 150ms" }}
+              strokeOpacity={!reveal || step.hideLinks ? 0 : step.dimmed ? (isActive(t) ? 0.12 : 0) : isActive(t) ? (hoverImpact || hoverLoss || focus ? 0.85 : 0.6) : fadedThread}
+              style={{ transition: `stroke-opacity ${step.dimmed ? 0 : step.corners || step.tour || groupStep ? 800 : 150}ms` }}
             />
           ))}
         </g>
@@ -317,19 +317,23 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
           </g>
         ))}
 
+        {reveal && (groupStep || (sharedOnly && step.dimmed)) && layout.hubs.filter(hubShown).map((h) => (
+          <circle key={h.impact} cx={h.x * k} cy={h.y * k} r={h.r * k + ringPt * pt} fill={bgCol} />
+        ))}
+
         {layout.hubs.map((h) => (
           <g
             key={h.impact}
-            opacity={!reveal ? 0 : hubShown(h) ? 1 : fadedHub}
+            opacity={!reveal ? 0 : step.dimmed ? (inFocus(h) ? 0.15 : 0) : hubShown(h) ? 1 : fadedHub}
             style={{
-              transition: "opacity 150ms",
+              transition: `opacity ${step.dimmed ? 0 : step.corners || step.tour || groupStep ? 800 : 150}ms`,
               cursor: sharedOnly || (step.hideLinks && labelShown(h)) ? "default" : "pointer",
-              pointerEvents: !reveal || (focus && !inFocus(h)) || (step.hideLinks && labelShown(h)) ? "none" : "auto",
+              pointerEvents: !reveal || step.dimmed || (focus && !inFocus(h)) || (step.hideLinks && labelShown(h)) ? "none" : "auto",
             }}
             onMouseEnter={() => setHovered({ type: "impact", name: h.impact })}
             onMouseLeave={() => setHovered(null)}
           >
-            <motion.g initial={false} animate={{ x: h.x * k, y: h.y * k }} transition={spring}>
+            <motion.g initial={false} animate={{ x: h.x * k, y: h.y * k }} transition={step.dimmed ? { duration: 0 } : spring}>
               <HubShape
                 hub={h}
                 r={h.r * k}
@@ -337,7 +341,7 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
                 strokeWidth={ringPt * pt}
                 stiffness={100}
                 damping={18}
-                instant={!!reduceMotion}
+                instant={!!reduceMotion || !!step.dimmed}
               />
             </motion.g>
           </g>
@@ -398,13 +402,170 @@ export const ImpactNetwork = ({ width, height, cuts, votes, people, step, highli
           </g>
         ))}
 
+        {reveal && !step.dimmed && step.corners && !step.hideLines && (
+          <foreignObject
+            x={layout.bandInner * k * 0.08}
+            y={layout.bandInner * k * 0.29}
+            width={layout.bandInner * k * 0.42}
+            height={layout.bandInner * k * 0.45}
+            style={{ pointerEvents: "none" }}
+          >
+            <div style={{ fontSize: fontSize * 0.95, lineHeight: 1.4, color: textCol, fontFamily: font, textAlign: "left" }}>
+              {step.corners[0]}
+            </div>
+          </foreignObject>
+        )}
+
+        {reveal && !step.dimmed && step.corners && !selected && !step.hideClick && (() => {
+          const first = layout.outer
+            .filter((c) => c.loss === step.focus?.name)
+            .sort((p, q) => Math.atan2(p.x, -p.y) - Math.atan2(q.x, -q.y))[0];
+          if (!first) return null;
+          const inner = layout.bandInner * k;
+          const w = inner * 0.45;
+          return (
+            <foreignObject
+              x={first.x * k - 30 - w}
+              y={first.y * k + inner * 0.14}
+              width={w}
+              height={inner * 0.3}
+              style={{ pointerEvents: "none" }}
+            >
+              <div style={{ fontSize: fontSize * 0.95, lineHeight: 1.4, color: textCol, fontFamily: font, textAlign: "right" }}>
+                {step.corners[1]}
+              </div>
+            </foreignObject>
+          );
+        })()}
+
+        {reveal && !step.dimmed && step.hint && !step.hideLines && (() => {
+          const shown = layout.hubs.filter(inFocus);
+          const smallest = d3.min(shown, (h) => h.r) ?? 0;
+          const lowest = shown
+            .filter((h) => h.r <= smallest * 1.05)
+            .sort((p, q) => q.y + q.r - (p.y + p.r))[0];
+          if (!lowest) return null;
+          const w = layout.bandInner * k * 0.8;
+          return (
+            <foreignObject
+              x={lowest.x * k - w / 2}
+              y={(lowest.y + lowest.r) * k + fontSize * 0.6}
+              width={w}
+              height={fontSize * 3}
+              style={{ pointerEvents: "none" }}
+            >
+              <div style={{ fontSize: fontSize * 0.95, lineHeight: 1.4, color: textCol, fontFamily: font, textAlign: "center" }}>
+                {step.hint}
+              </div>
+            </foreignObject>
+          );
+        })()}
+
+        {reveal && !step.dimmed && step.tour && (() => {
+          const R = layout.bandInner * k;
+          const part = step.tourPart ?? 0;
+          const find = (target?: string) => {
+            if (!target) return undefined;
+            if (target === "@biggest") return [...layout.hubs].sort((a, b) => b.r - a.r)[0];
+            if (target === "@smallest") {
+              const minR = d3.min(layout.hubs, (h) => h.r) ?? 0;
+              return layout.hubs.filter((h) => h.r <= minR * 1.35).sort((a, b) => a.y - b.y)[0];
+            }
+            return layout.hubs.find((h) => h.impact === target);
+          };
+          const notes = step.tour.map((n, i) => ({ n, i, t: find(n.target) })).filter(({ i }) => i + 1 <= part && part <= step.tour!.length);
+          return (
+            <g style={{ pointerEvents: "none" }}>
+              {notes.map(({ n, i, t }) => {
+                const w = n.place === "above" ? R * 0.34 : n.place === "tr" ? R * 0.4 : n.place === "beside" ? R * 0.36 : R * 0.34;
+                const h = R * 0.4;
+                let x = -R * 0.72;
+                let y = -R * 0.58;
+                let align: "left" | "right" | "center" = "left";
+                if (t && n.place === "beside") {
+                  x = t.x * k - t.r * k - 8 - w;
+                  y = t.y * k - R * 0.17;
+                  align = "right";
+                } else if (t && n.place === "above") {
+                  x = t.x * k - w * 0.7;
+                  y = (t.y - t.r) * k - R * 0.24;
+                  align = "center";
+                } else if (n.place === "tr") {
+                  x = R * 0.14;
+                  y = -R * 0.84;
+                }
+                const current = i + 1 === part;
+                let line = null;
+                if (t && n.place === "tr") {
+                  const sx = x + w / 2;
+                  const sy = y + R * 0.13;
+                  const dx = t.x * k - sx;
+                  const dy = t.y * k - sy;
+                  const len = Math.hypot(dx, dy) || 1;
+                  const stop = t.r * k + 4;
+                  line = <line x1={sx} y1={sy} x2={t.x * k - (dx / len) * stop} y2={t.y * k - (dy / len) * stop} stroke={textCol} strokeWidth={1} />;
+                }
+                let arcLines = null;
+                if (t && n.place === "beside") {
+                  const sx = x + w + 2;
+                  const sy = y + R * 0.09;
+                  const cx0 = t.x * k;
+                  const cy0 = t.y * k;
+                  const rr = t.r * k;
+                  const facing = Math.atan2(sx - cx0, -(sy - cy0));
+                  const nLoss = t.losses.length;
+                  arcLines = t.losses.map((loss, j) => {
+                    let best = 0;
+                    let bestDist = Infinity;
+                    for (let step = 0; step <= 20; step++) {
+                      const theta = ((j + step / 20) / nLoss) * 2 * Math.PI;
+                      const diff = Math.abs(Math.atan2(Math.sin(theta - facing), Math.cos(theta - facing)));
+                      if (diff < bestDist) {
+                        bestDist = diff;
+                        best = theta;
+                      }
+                    }
+                    const ex = cx0 + Math.sin(best) * (rr + ringPt * pt + 2);
+                    const ey = cy0 - Math.cos(best) * (rr + ringPt * pt + 2);
+                    const curved = loss === "Public spaces & wildlife" || loss === "Community hubs";
+                    const len = Math.hypot(ex - sx, ey - sy) || 1;
+                    const px = -(ey - sy) / len;
+                    const py = (ex - sx) / len;
+                    const mx = (sx + ex) / 2;
+                    const my = (sy + ey) / 2;
+                    const sign = (mx + px - cx0) ** 2 + (my + py - cy0) ** 2 > (mx - px - cx0) ** 2 + (my - py - cy0) ** 2 ? 1 : -1;
+                    const d = curved
+                      ? `M${sx},${sy} Q${mx + px * sign * len * 0.3},${my + py * sign * len * 0.3} ${ex},${ey}`
+                      : `M${sx},${sy} L${ex},${ey}`;
+                    return <path key={loss} d={d} fill="none" stroke={lossColours[loss] ?? textCol} strokeWidth={1.5} />;
+                  });
+                }
+                return (
+                  <g key={n.text}>
+                    {arcLines}
+                    {current && t && n.place !== "beside" && (
+                      <circle cx={t.x * k} cy={t.y * k} r={t.r * k + ringPt * pt + 3} fill="none" stroke={textCol} strokeWidth={2} />
+                    )}
+                    {line}
+                    <foreignObject x={x} y={y} width={w} height={h}>
+                      <div style={{ fontSize: fontSize * 0.95, lineHeight: 1.4, color: textCol, fontFamily: font, textAlign: align }}>
+                        {n.text}
+                      </div>
+                    </foreignObject>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })()}
+
         {layout.hubs.map((h) => (
           <motion.g
             key={h.impact}
             initial={false}
             animate={{ x: h.x * k, y: h.y * k }}
-            transition={spring}
-            opacity={reveal && labelShown(h) && hubShown(h) ? 1 : 0}
+            transition={step.dimmed ? { duration: 0 } : spring}
+            opacity={reveal && !step.dimmed && labelShown(h) && hubShown(h) ? 1 : 0}
             style={{ pointerEvents: "none", transition: "opacity 150ms" }}
           >
             <HubLabel hub={h} fontSize={fitFont(h)} />
